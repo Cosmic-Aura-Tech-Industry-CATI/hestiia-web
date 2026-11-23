@@ -28,7 +28,7 @@ import {
 import { menuService } from '../services/menu.service'
 
 export default function MenuPreview() {
-  const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart } = useCart()
+  const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart, isCartOpen } = useCart()
   const [categories, setCategories] = useState<MenuCategory[]>(STATIC_CATEGORIES)
   const [allDishes, setAllDishes] = useState<Dish[]>(STATIC_DISHES)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -1030,9 +1030,9 @@ export default function MenuPreview() {
         </p>
       </div>
 
-      {/* Floating Bottom Cart Bar (Sticky when cart has items) */}
+      {/* Floating Bottom Cart Bar (Sticky when cart has items and drawer is closed) */}
       <AnimatePresence>
-        {totalItemCount > 0 && (
+        {totalItemCount > 0 && !isCartOpen && (
           <motion.div
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

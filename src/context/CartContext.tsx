@@ -91,8 +91,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
         return [...prev, newItem];
       });
-
-      setIsCartOpen(true);
     },
     []
   );
