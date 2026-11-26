@@ -103,7 +103,7 @@ export default function PageClosingCta({
                   padding: '12px 24px',
                   borderRadius: '6px',
                   backgroundColor: 'var(--color-brass)',
-                  color: '#1F1A16',
+                  color: '#0D1411',
                   fontFamily: 'var(--font-sans)',
                   fontSize: '13px',
                   fontWeight: 600,

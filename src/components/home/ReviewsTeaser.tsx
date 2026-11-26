@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import Link from 'next/link'
-import { Star, ExternalLink, ArrowRight } from 'lucide-react'
+import { Star, ExternalLink, ArrowRight, MessageSquareQuote } from 'lucide-react'
 import { RATINGS } from '../../content/ratings'
 import { REVIEW_PLATFORMS } from '../../content/testimonials'
+import { reviewsService } from '../../services/reviews.service'
+import type { ReviewItem } from '../../types/api'
 import CountUp from '../reactbits/CountUp'
 import ClickSpark from '../reactbits/ClickSpark'
 import TapScale from '../reactbits/TapScale'
@@ -20,6 +22,26 @@ export default function ReviewsTeaser() {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const [isMobile, setIsMobile] = useState<boolean>(false)
+  const [liveReviews, setLiveReviews] = useState<ReviewItem[]>([])
+
+  // Fetch approved live customer reviews for marquee
+  useEffect(() => {
+    let isMounted = true
+    reviewsService
+      .getApprovedReviews()
+      .then((data) => {
+        if (isMounted && Array.isArray(data) && data.length > 0) {
+          setLiveReviews(data)
+        }
+      })
+      .catch((err) => {
+        console.warn('[ReviewsTeaser] Failed to load live reviews:', err)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const scoredRatings = RATINGS.filter((r) => r.score !== null)
 
@@ -128,10 +150,19 @@ export default function ReviewsTeaser() {
   }, [isMobile])
 
 
-  // Duplicate platforms for seamless marquee loop on desktop
-  const displayPlatforms = !isMobile
-    ? [...REVIEW_PLATFORMS, ...REVIEW_PLATFORMS]
-    : REVIEW_PLATFORMS
+  // Combine official platform links with live verified diner reviews
+  const displayPlatforms = useMemo(() => {
+    const liveQuotes = liveReviews.slice(0, 3).map((r) => ({
+      id: r.id,
+      name: `${r.customerName} (${r.dishName || 'Diner'})`,
+      url: '/reviews',
+      label: `Read verified review by ${r.customerName}`,
+      note: r.comment,
+      isInternal: true,
+    }))
+    const combined = [...REVIEW_PLATFORMS, ...liveQuotes]
+    return !isMobile ? [...combined, ...combined] : combined
+  }, [liveReviews, isMobile])
 
   return (
     <section
@@ -233,59 +264,56 @@ export default function ReviewsTeaser() {
           <div ref={trackRef} className="reviews-cards-track">
             {displayPlatforms.map((platform, idx) => {
               const words = platform.note.split(' ')
+              const isInternal = Boolean((platform as any).isInternal)
 
-              const cardElement = (
-                <a
-                  href={platform.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="review-quote-card"
-                  aria-label={`Read verified reviews on ${platform.name}`}
-                >
-                  <div>
-                    {/* Quotation mark scales in */}
-                    <span className="review-quote-mark" aria-hidden="true">
-                      “
-                    </span>
+              const cardContent = (
+                <div>
+                  {/* Quotation mark scales in */}
+                  <span className="review-quote-mark" aria-hidden="true">
+                    “
+                  </span>
 
-                    <div
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <h3
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '10px',
-                      }}
-                    >
-                      <h3
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          fontSize: '20px',
-                          color: 'var(--color-text-inverse, #F6EFE4)',
-                          margin: 0,
-                        }}
-                      >
-                        {platform.name}
-                      </h3>
-                      <ExternalLink size={14} color="var(--color-brass, #B89A64)" />
-                    </div>
-
-                    {/* Review text word by word fade */}
-                    <p
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: '13px',
-                        lineHeight: 1.6,
-                        color: 'rgba(246, 239, 228, 0.75)',
+                        fontFamily: 'var(--font-serif)',
+                        fontSize: '20px',
+                        color: 'var(--color-text-inverse, #F6EFE4)',
                         margin: 0,
                       }}
                     >
-                      {words.map((word, wIdx) => (
-                        <span key={wIdx} className="review-quote-word">
-                          {word}
-                        </span>
-                      ))}
-                    </p>
+                      {platform.name}
+                    </h3>
+                    {isInternal ? (
+                      <MessageSquareQuote size={15} color="var(--color-brass, #B89A64)" />
+                    ) : (
+                      <ExternalLink size={14} color="var(--color-brass, #B89A64)" />
+                    )}
                   </div>
+
+                  {/* Review text word by word fade */}
+                  <p
+                    style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      lineHeight: 1.6,
+                      color: 'rgba(246, 239, 228, 0.75)',
+                      margin: 0,
+                    }}
+                  >
+                    {words.map((word, wIdx) => (
+                      <span key={wIdx} className="review-quote-word">
+                        {word}
+                      </span>
+                    ))}
+                  </p>
 
                   <div
                     style={{
@@ -304,9 +332,29 @@ export default function ReviewsTeaser() {
                         color: 'var(--color-brass, #B89A64)',
                       }}
                     >
-                      Read Verified Reviews →
+                      {isInternal ? 'Read on Reviews Wall →' : 'Read Verified Reviews →'}
                     </span>
                   </div>
+                </div>
+              )
+
+              const cardElement = isInternal ? (
+                <Link
+                  href="/reviews"
+                  className="review-quote-card"
+                  aria-label={platform.label || `Read verified reviews by ${platform.name}`}
+                >
+                  {cardContent}
+                </Link>
+              ) : (
+                <a
+                  href={platform.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="review-quote-card"
+                  aria-label={`Read verified reviews on ${platform.name}`}
+                >
+                  {cardContent}
                 </a>
               )
 

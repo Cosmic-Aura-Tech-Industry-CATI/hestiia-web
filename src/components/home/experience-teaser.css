@@ -1,7 +1,7 @@
 /* Experience Teaser Styles */
 .experience-teaser {
   position: relative;
-  background-color: #1F1A16;
+  background-color: #0D1411;
   border-top: 1px solid rgba(184, 154, 100, 0.12);
   padding: clamp(56px, 8vw, 88px) 0;
 }

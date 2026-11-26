@@ -22,14 +22,19 @@ export default function OffersBand() {
   const [promotions, setPromotions] = useState<Promotion[]>([])
 
   useEffect(() => {
+    let isMounted = true
     promotionsService
       .getPromotions()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (isMounted && Array.isArray(data) && data.length > 0) {
           setPromotions(data)
         }
       })
       .catch(() => {})
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   // Wipe entrance animation

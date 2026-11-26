@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Premier certified 100% pure vegetarian restaurant in Shyam Nagar, Kanpur. North Indian curries, tandoor specials, Indo-Chinese, family dining & fast food delivery.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#140F0C',
-    theme_color: '#1F1A16',
+    background_color: '#090F0C',
+    theme_color: '#0D1411',
     icons: [
       {
         src: '/favicon-32x32.png',

@@ -1,21 +1,72 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Sparkles, Utensils } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import CuisineSection from '../components/CuisineSection'
-import { MENU_GROUPS, MENU_CATEGORIES, DISHES } from '../content/menu'
+import { MENU_GROUPS, MENU_CATEGORIES, DISHES as STATIC_DISHES, type Dish } from '../content/menu'
 import { CUISINES } from '../content/cuisines'
+import { menuService } from '../services/menu.service'
 
 export default function Cuisines() {
+  const [allDishes, setAllDishes] = useState<Dish[]>(STATIC_DISHES)
+
+  useEffect(() => {
+    let isMounted = true
+    Promise.all([menuService.getDishes(), menuService.getCategories()])
+      .then(([fetchedDishes, fetchedCategories]) => {
+        if (!isMounted || !Array.isArray(fetchedDishes) || fetchedDishes.length === 0) return
+        const mapped: Dish[] = fetchedDishes
+          .filter(d => d.available !== false && d.isVeg !== false)
+          .map(d => {
+            const existing = STATIC_DISHES.find(
+              sd => sd.id === d.id || sd.slug === d.slug || sd.name.toLowerCase() === d.name.toLowerCase()
+            )
+            const matchedCat = (fetchedCategories || []).find(
+              c => c.name.toLowerCase() === d.category.toLowerCase() || c.slug === d.category.toLowerCase()
+            )
+            const catId = matchedCat?.slug || existing?.categoryId || d.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            return {
+              id: d.id,
+              slug: d.slug,
+              name: d.name,
+              suggestedName: existing?.suggestedName || null,
+              categoryId: catId,
+              price: d.price,
+              isVeg: true,
+              description: d.description || existing?.description || '',
+              sourceDescription: existing?.sourceDescription || null,
+              portion: existing?.portion || null,
+              options: existing?.options || null,
+              spiceLevel: d.spiceLevel || existing?.spiceLevel || 1,
+              popular: Boolean(d.isSignature ?? existing?.popular),
+              tags: existing?.tags || ['pure-veg'],
+              image: d.image ? { src: d.image, srcSmall: d.image, alt: d.name, isIllustrative: false } : existing?.image || null,
+              seo: existing?.seo || { title: d.name, metaDescription: d.description, keywords: [d.name] },
+              detail: existing?.detail || {
+                story: d.fullDescription || d.description,
+                ingredients: d.ingredients || [],
+                servesPeople: 2,
+                pairsWith: [],
+              },
+            }
+          })
+        setAllDishes(mapped)
+      })
+      .catch(() => {})
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   // Group dishes for each of the 4 culinary groups
   const detailedGroups = useMemo(() => {
     return MENU_GROUPS.map(group => {
       const cuisineMeta = CUISINES.find(c => c.id === group.id)
       const groupCategoryIds = MENU_CATEGORIES.filter(c => c.groupId === group.id).map(c => c.id)
-      const groupDishes = DISHES.filter(d => groupCategoryIds.includes(d.categoryId))
+      const groupDishes = allDishes.filter(d => groupCategoryIds.includes(d.categoryId))
       
       // Select 7 real dishes prioritizing popular ones
       const popular = groupDishes.filter(d => d.popular)
@@ -32,7 +83,7 @@ export default function Cuisines() {
         dishes: sampledDishes,
       }
     })
-  }, [])
+  }, [allDishes])
 
   return (
     <>

@@ -21,7 +21,7 @@ const inter = Inter({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#1F1A16',
+  themeColor: '#0D1411',
 }
 
 const BASE_URL = 'https://hestiiarestaurant.com'

@@ -22,7 +22,7 @@ import { RESTAURANT } from '../content/restaurant'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
-import type { CreateBookingDto, BookingConfirmationDetails, CreatePartyInquiryDto } from '../types/api'
+import type { CreateBookingDto, BookingConfirmationDetails, CreatePartyInquiryDto, PartyInquiryResponse } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
 export default function Contact() {
@@ -66,7 +66,7 @@ export default function Contact() {
     specialRequirements: '',
   }))
   const [isPartySubmitting, setIsPartySubmitting] = useState(false)
-  const [submittedPartyInquiry, setSubmittedPartyInquiry] = useState<any | null>(null)
+  const [submittedPartyInquiry, setSubmittedPartyInquiry] = useState<PartyInquiryResponse | null>(null)
   const [partyErrorMsg, setPartyErrorMsg] = useState<string | null>(null)
 
   const handleBookingSubmit = async (e: React.FormEvent) => {

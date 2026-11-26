@@ -6,23 +6,34 @@ import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { partyService } from '../services/party.service'
-import type { CreatePartyInquiryDto } from '../types/api'
+import { uploadService } from '../services/upload.service'
+import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
+import type { CreatePartyInquiryDto, PartyInquiryResponse } from '../types/api'
+
+const getInitialPartyForm = (): CreatePartyInquiryDto => ({
+  customerName: '',
+  phone: '',
+  email: '',
+  eventType: 'birthday',
+  preferredDate: '',
+  guestCount: 20,
+  budgetRange: '₹5,000 – ₹15,000',
+  specialRequirements: '',
+})
 
 export default function Party() {
-  const [formData, setFormData] = useState<CreatePartyInquiryDto>({
-    customerName: '',
-    phone: '',
-    email: '',
-    eventType: 'birthday',
-    preferredDate: '',
-    guestCount: 20,
-    budgetRange: '₹5,000 – ₹15,000',
-    specialRequirements: '',
-  })
-
+  const [formData, setFormData] = useState<CreatePartyInquiryDto>(getInitialPartyForm)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submittedInquiry, setSubmittedInquiry] = useState<any | null>(null)
+  const [submittedInquiry, setSubmittedInquiry] = useState<PartyInquiryResponse | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [referenceFile, setReferenceFile] = useState<File | null>(null)
+  const [isUploadingFile, setIsUploadingFile] = useState(false)
+
+  const resetForm = () => {
+    setFormData(getInitialPartyForm())
+    setErrorMsg(null)
+    setSubmittedInquiry(null)
+  }
 
   const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -35,7 +46,33 @@ export default function Party() {
 
     try {
       setIsSubmitting(true)
-      const res = await partyService.createInquiry(formData)
+
+      let finalRequirements = formData.specialRequirements?.trim() || ''
+
+      // If user attached reference image, upload to Cloudinary/local first
+      if (referenceFile) {
+        setIsUploadingFile(true)
+        try {
+          const uploadRes = await uploadService.uploadImage(referenceFile, {
+            folder: 'hestiia_restaurant/party_inquiries',
+            caption: `Party inquiry reference for ${formData.customerName}`,
+          })
+          if (uploadRes?.url) {
+            finalRequirements = finalRequirements
+              ? `${finalRequirements}\n[Reference Layout/Photo: ${uploadRes.url}]`
+              : `[Reference Layout/Photo: ${uploadRes.url}]`
+          }
+        } catch {
+          // If upload fails, continue submission with notes
+        } finally {
+          setIsUploadingFile(false)
+        }
+      }
+
+      const res = await partyService.createInquiry({
+        ...formData,
+        specialRequirements: finalRequirements,
+      })
       if (res.success && res.inquiry) {
         setSubmittedInquiry(res.inquiry)
       } else {
@@ -103,37 +140,91 @@ export default function Party() {
             {submittedInquiry ? (
               <div
                 style={{
-                  backgroundColor: 'rgba(52, 168, 83, 0.12)',
-                  border: '1px solid rgba(52, 168, 83, 0.4)',
-                  borderRadius: '12px',
-                  padding: '32px',
+                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  borderRadius: '14px',
+                  padding: '32px 24px',
                   textAlign: 'center',
                   marginBottom: '28px',
                 }}
               >
-                <CheckCircle2 size={42} color="#4ADE80" style={{ margin: '0 auto 14px' }} />
-                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '22px', color: '#F6EFE4', margin: '0 0 8px' }}>
+                <CheckCircle2 size={44} color="#10B981" style={{ margin: '0 auto 14px' }} />
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', color: '#F7F4EE', margin: '0 0 6px', fontWeight: 400 }}>
                   Celebration Inquiry Registered!
                 </h3>
-                <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.8)', margin: '0 0 20px', lineHeight: 1.6 }}>
-                  Thank you, <strong>{submittedInquiry.customerName}</strong>. Our celebration banquet manager will call you at{' '}
-                  <strong>{submittedInquiry.phone}</strong> to coordinate your customized multi-course menu.
+                {submittedInquiry.id && (
+                  <div
+                    style={{
+                      display: 'inline-block',
+                      fontSize: '11px',
+                      fontFamily: 'var(--font-sans)',
+                      fontWeight: 700,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: 'var(--color-brass)',
+                      backgroundColor: 'rgba(200, 169, 126, 0.12)',
+                      border: '1px solid rgba(200, 169, 126, 0.3)',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      marginBottom: '14px',
+                    }}
+                  >
+                    Inquiry Ref #{submittedInquiry.id.slice(-8)}
+                  </div>
+                )}
+                <p style={{ fontSize: '14px', color: 'rgba(247, 244, 238, 0.85)', margin: '0 0 22px', lineHeight: 1.6, maxWidth: '520px', marginLeft: 'auto', marginRight: 'auto' }}>
+                  Thank you, <strong>{submittedInquiry.customerName}</strong>. Your celebration request for{' '}
+                  <strong>{submittedInquiry.guestCount} Guests</strong> on{' '}
+                  <strong>{submittedInquiry.preferredDate || 'your selected date'}</strong> has been sent to our banquet manager. We will contact you at{' '}
+                  <strong>{submittedInquiry.phone}</strong>.
                 </p>
-                <button
-                  onClick={() => setSubmittedInquiry(null)}
-                  style={{
-                    background: 'none',
-                    border: '1px solid var(--color-brass)',
-                    color: 'var(--color-brass)',
-                    padding: '9px 20px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Submit Another Inquiry
-                </button>
+
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <a
+                    href={`https://wa.me/917880840622?text=${encodeURIComponent(
+                      `Hello Hestiia Banquet Team, I have submitted a celebration inquiry (#${submittedInquiry.id || 'Web'}) for ${submittedInquiry.customerName} (${submittedInquiry.eventType}, ${submittedInquiry.guestCount} guests, Date: ${submittedInquiry.preferredDate}). Please share banquet packages.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: '#25D366',
+                      color: '#000',
+                      padding: '10px 20px',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+                    }}
+                  >
+                    <MessageSquare size={16} />
+                    <span>Confirm via WhatsApp</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    style={{
+                      background: 'none',
+                      border: '1px solid var(--color-brass)',
+                      color: 'var(--color-brass)',
+                      padding: '10px 20px',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                    }}
+                  >
+                    Submit Another Inquiry
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleInquirySubmit} style={{ marginBottom: '32px' }}>
@@ -172,7 +263,7 @@ export default function Party() {
                         width: '100%',
                         padding: '10px 14px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -195,7 +286,7 @@ export default function Party() {
                         width: '100%',
                         padding: '10px 14px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -217,7 +308,7 @@ export default function Party() {
                         width: '100%',
                         padding: '10px 14px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -246,7 +337,7 @@ export default function Party() {
                         width: '100%',
                         padding: '10px 14px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -261,14 +352,16 @@ export default function Party() {
                     </label>
                     <input
                       type="date"
+                      required
+                      min={new Date().toISOString().split('T')[0]}
                       value={formData.preferredDate}
                       onChange={(e) => setFormData({ ...formData, preferredDate: e.target.value })}
                       style={{
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
-                        border: '1px solid rgba(184, 154, 100, 0.3)',
+                        backgroundColor: '#0E1612',
+                        border: '1px solid rgba(200, 169, 126, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
                         outline: 'none',
@@ -290,7 +383,7 @@ export default function Party() {
                       width: '100%',
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      backgroundColor: '#191410',
+                      backgroundColor: '#0E1612',
                       border: '1px solid rgba(184, 154, 100, 0.3)',
                       color: '#F6EFE4',
                       fontSize: '13px',
@@ -299,6 +392,15 @@ export default function Party() {
                     }}
                   />
                 </div>
+
+                {/* Optional Reference Image Dropzone */}
+                <ImageUploadDropzone
+                  compact={true}
+                  label="Attach Decor / Theme / Floorplan Reference (Optional)"
+                  helperText="JPEG, PNG, WEBP up to 5 MB"
+                  onFileSelected={(file) => setReferenceFile(file)}
+                  isUploading={isUploadingFile}
+                />
 
                 <button
                   type="submit"
@@ -369,7 +471,7 @@ export default function Party() {
                   gap: '8px',
                   padding: '12px 22px',
                   backgroundColor: 'var(--color-brass)',
-                  color: '#1F1A16',
+                  color: '#0D1411',
                   borderRadius: '6px',
                   fontSize: '13px',
                   fontFamily: 'var(--font-sans)',

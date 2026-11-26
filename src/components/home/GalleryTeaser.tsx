@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Image as ImageIcon, X } from 'lucide-react'
 import { GALLERY_ITEMS, type GalleryItem } from '../../content/gallery'
+import { galleryService } from '../../services/gallery.service'
 import Magnet from '../reactbits/Magnet'
 import { AnimatePresence, motion } from 'framer-motion'
 import gsap from 'gsap'
@@ -19,10 +20,32 @@ export default function GalleryTeaser() {
 
   const [isMobile, setIsMobile] = useState<boolean>(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [teaserPhotos, setTeaserPhotos] = useState<GalleryItem[]>(GALLERY_ITEMS)
+
+  // Fetch published gallery photos from backend
+  useEffect(() => {
+    let isMounted = true
+
+    galleryService
+      .getPhotos({ limit: 12 })
+      .then((photos) => {
+        if (isMounted && Array.isArray(photos) && photos.length >= 4) {
+          setTeaserPhotos(photos)
+        }
+      })
+      .catch((err) => {
+        console.warn('[GalleryTeaser] Failed to load live photos:', err)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   // Split gallery into two sets for opposite rows
-  const row1Items = GALLERY_ITEMS.slice(0, 4)
-  const row2Items = GALLERY_ITEMS.slice(4, 8)
+  const halfCount = Math.ceil(teaserPhotos.length / 2)
+  const row1Items = useMemo(() => teaserPhotos.slice(0, halfCount), [teaserPhotos, halfCount])
+  const row2Items = useMemo(() => teaserPhotos.slice(halfCount), [teaserPhotos, halfCount])
 
   // Track viewport size
   useEffect(() => {
@@ -193,17 +216,17 @@ export default function GalleryTeaser() {
 
   const nextLightbox = () => {
     if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex + 1) % GALLERY_ITEMS.length)
+      setLightboxIndex((lightboxIndex + 1) % teaserPhotos.length)
     }
   }
 
   const prevLightbox = () => {
     if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length)
+      setLightboxIndex((lightboxIndex - 1 + teaserPhotos.length) % teaserPhotos.length)
     }
   }
 
-  const currentItem: GalleryItem | null = lightboxIndex !== null ? GALLERY_ITEMS[lightboxIndex] : null
+  const currentItem: GalleryItem | null = lightboxIndex !== null ? teaserPhotos[lightboxIndex] : null
 
   // Fallback handler for missing/broken image paths
   const handleImageError = useCallback((e: React.SyntheticEvent<HTMLImageElement, Event>, src: string) => {
@@ -214,8 +237,8 @@ export default function GalleryTeaser() {
     img.style.display = 'none'
     const parent = img.parentElement
     if (parent) {
-      parent.style.backgroundColor = '#1F1A16'
-      parent.style.border = '1px solid rgba(184, 154, 100, 0.4)'
+      parent.style.backgroundColor = '#16221B'
+      parent.style.border = '1px solid rgba(200, 169, 126, 0.4)'
     }
   }, [])
 
@@ -289,7 +312,7 @@ export default function GalleryTeaser() {
                 key={`r2-${item.id}-${idx}`}
                 href="/gallery"
                 className="gallery-card"
-                onClick={(e) => handleCardClick(e, 4 + (idx % row2Items.length))}
+                onClick={(e) => handleCardClick(e, row1Items.length + (idx % row2Items.length))}
                 aria-label={`View photo of ${item.title}`}
               >
                 <img
@@ -382,7 +405,7 @@ export default function GalleryTeaser() {
                   </span>
                 </div>
                 <span className="gallery-lightbox-count">
-                  0{lightboxIndex! + 1} / 0{GALLERY_ITEMS.length}
+                  {(lightboxIndex! + 1).toString().padStart(2, '0')} / {teaserPhotos.length.toString().padStart(2, '0')}
                 </span>
               </div>
             </motion.div>

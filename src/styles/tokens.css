@@ -4,26 +4,26 @@
    =================================================== */
 
 :root {
-  /* Brand Palette (docs/06 provisional tokens) */
-  --color-bg:            #FBF6EE; /* Light warm cream surface */
-  --color-bg-dark:       #1F1A16; /* Dark espresso surface */
+  /* Brand Palette (Rich Forest Emerald & Royal Gold) */
+  --color-bg:            #FBF7EF; /* Light warm cream surface */
+  --color-bg-dark:       #0D1411; /* Rich forest obsidian surface */
   --color-surface:       #FFFFFF; /* Light card surface */
-  --color-surface-dark:  #261F1A; /* Dark card surface */
-  --color-surface-trans: rgba(31, 26, 22, 0.75);
+  --color-surface-dark:  #16221B; /* Rich jade slate card surface */
+  --color-surface-trans: rgba(13, 20, 17, 0.82);
   
-  --color-text:          #2A221C; /* Primary body text on light */
-  --color-text-inverse:  #F6EFE4; /* Primary body text on dark */
-  --color-muted:         #6B5E53; /* Secondary text on light */
-  --color-muted-inverse: #C4B49A; /* Secondary text on dark */
+  --color-text:          #1A241E; /* Primary body text on light */
+  --color-text-inverse:  #F7F4EE; /* Primary body text on dark */
+  --color-muted:         #57665D; /* Secondary text on light */
+  --color-muted-inverse: #A7B6AC; /* Secondary sage-tinted text on dark */
   
-  --color-accent:        #B4532A; /* Warm rust/terracotta accent */
-  --color-accent-hover:  #98431F;
-  --color-brass:         #B89A64; /* Warm satin brass */
-  --color-brass-light:   #D4B88A;
-  --color-veg:           #2F7D4F; /* Pure vegetarian green */
-  --color-border:        #E6DBCB; /* Border on light */
-  --color-border-dark:   rgba(184, 154, 100, 0.18); /* Border on dark */
-  --color-focus:         #1A5FD0; /* High contrast focus ring */
+  --color-accent:        #1B4D3E; /* Rich imperial emerald accent */
+  --color-accent-hover:  #256B57; /* Lighter emerald hover */
+  --color-brass:         #C8A97E; /* Royal champagne gold / warm satin brass */
+  --color-brass-light:   #E2C9A5; /* Light champagne gold */
+  --color-veg:           #10B981; /* Pure vegetarian vibrant emerald green */
+  --color-border:        #E0DDD5; /* Border on light */
+  --color-border-dark:   rgba(200, 169, 126, 0.22); /* Border on dark */
+  --color-focus:         #10B981; /* High contrast emerald focus ring */
 
   /* Typography */
   --font-serif: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;

@@ -1,16 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  CreditCard,
   Phone,
   User,
   MapPin,
   FileText,
   ArrowRight,
-  Banknote,
   QrCode,
   AlertCircle,
   Copy,
@@ -22,6 +20,8 @@ import PageClosingCta from '../components/PageClosingCta'
 import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
 import { ordersService } from '../services/orders.service'
+import { uploadService } from '../services/upload.service'
+import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
 import type { CreateOrderDto } from '../types/api'
 
 export default function Checkout() {
@@ -37,15 +37,46 @@ export default function Checkout() {
     address: '',
     landmark: '',
     fulfillmentType: 'delivery' as 'delivery' | 'pickup' | 'dine-in',
-    paymentMethod: 'upi' as 'upi' | 'cod' | 'online',
+    paymentMethod: 'upi' as const,
     notes: '',
   })
+
+  // Delivery charge applies strictly to Home Delivery; Takeaway Pickup and Dine-In are ₹0 (FREE)
+  const isDelivery = formData.fulfillmentType === 'delivery'
+  const effectiveDeliveryCharge = isDelivery ? deliveryCharge : 0
+  const effectiveGrandTotal = useMemo(() => {
+    if (subtotal === 0) return 0
+    return Math.max(0, subtotal - discountAmount) + taxAmount + effectiveDeliveryCharge
+  }, [subtotal, discountAmount, taxAmount, effectiveDeliveryCharge])
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [pendingUpiOrder, setPendingUpiOrder] = useState<any | null>(null)
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false)
   const [copiedUpi, setCopiedUpi] = useState(false)
+  const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null)
+  const [isUploadingProof, setIsUploadingProof] = useState(false)
+
+  const handleProofSelected = async (file: File | null) => {
+    if (!file) {
+      setPaymentProofUrl(null)
+      return
+    }
+    setIsUploadingProof(true)
+    try {
+      const res = await uploadService.uploadImage(file, {
+        folder: 'hestiia_restaurant/payment_receipts',
+        caption: `Payment proof for ${pendingUpiOrder?.orderNumber || 'order'}`,
+      })
+      if (res?.url) {
+        setPaymentProofUrl(res.url)
+      }
+    } catch {
+      // Non-blocking upload error
+    } finally {
+      setIsUploadingProof(false)
+    }
+  }
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -216,7 +247,7 @@ export default function Checkout() {
                         width: '100%',
                         padding: '11px 14px 11px 36px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -242,7 +273,7 @@ export default function Checkout() {
                         width: '100%',
                         padding: '11px 14px 11px 36px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -268,7 +299,7 @@ export default function Checkout() {
                     width: '100%',
                     padding: '11px 14px',
                     borderRadius: '8px',
-                    backgroundColor: '#191410',
+                    backgroundColor: '#0E1612',
                     border: '1px solid rgba(184, 154, 100, 0.3)',
                     color: '#F6EFE4',
                     fontSize: '13px',
@@ -294,7 +325,7 @@ export default function Checkout() {
                         width: '100%',
                         padding: '11px 14px 11px 36px',
                         borderRadius: '8px',
-                        backgroundColor: '#191410',
+                        backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
                         fontSize: '13px',
@@ -314,7 +345,7 @@ export default function Checkout() {
                       width: '100%',
                       padding: '10px 14px',
                       borderRadius: '8px',
-                      backgroundColor: '#191410',
+                      backgroundColor: '#0E1612',
                       border: '1px solid rgba(184, 154, 100, 0.25)',
                       color: '#F6EFE4',
                       fontSize: '13px',
@@ -339,7 +370,7 @@ export default function Checkout() {
                       width: '100%',
                       padding: '10px 14px 10px 36px',
                       borderRadius: '8px',
-                      backgroundColor: '#191410',
+                      backgroundColor: '#0E1612',
                       border: '1px solid rgba(184, 154, 100, 0.25)',
                       color: '#F6EFE4',
                       fontSize: '13px',
@@ -350,48 +381,42 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* Payment Method Selector */}
+              {/* Payment Method Selector - Kept Exclusively UPI / QR Code */}
               <div style={{ marginBottom: '24px' }}>
                 <label style={{ display: 'block', fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', marginBottom: '10px', fontWeight: 500 }}>
                   Select Payment Option
                 </label>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {[
-                    { id: 'upi', label: 'UPI / QR Code at Doorstep or Counter', icon: QrCode },
-                    { id: 'cod', label: 'Cash on Delivery / Dining (COD)', icon: Banknote },
-                    { id: 'online', label: 'Instant Online Payment / Netbanking', icon: CreditCard },
-                  ].map((p) => {
-                    const Icon = p.icon
-                    const isSelected = formData.paymentMethod === p.id
-                    return (
-                      <label
-                        key={p.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          padding: '12px 16px',
-                          borderRadius: '8px',
-                          backgroundColor: isSelected ? 'rgba(184, 154, 100, 0.12)' : 'rgba(24, 19, 16, 0.6)',
-                          border: isSelected ? '1px solid var(--color-brass)' : '1px solid rgba(184, 154, 100, 0.2)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="paymentMethod"
-                          value={p.id}
-                          checked={isSelected}
-                          onChange={() => setFormData({ ...formData, paymentMethod: p.id as any })}
-                          style={{ accentColor: 'var(--color-brass)' }}
-                        />
-                        <Icon size={18} color={isSelected ? 'var(--color-brass)' : 'rgba(246, 239, 228, 0.6)'} />
-                        <span style={{ fontSize: '13px', color: isSelected ? '#F6EFE4' : 'rgba(246, 239, 228, 0.8)', fontWeight: isSelected ? 600 : 400 }}>
-                          {p.label}
-                        </span>
-                      </label>
-                    )
-                  })}
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '14px 16px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(184, 154, 100, 0.12)',
+                      border: '1px solid var(--color-brass)',
+                      cursor: 'default',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="upi"
+                      checked={true}
+                      readOnly
+                      style={{ accentColor: 'var(--color-brass)', cursor: 'default' }}
+                    />
+                    <QrCode size={18} color="var(--color-brass)" />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '13px', color: '#F6EFE4', fontWeight: 600 }}>
+                        UPI / QR Code at Doorstep or Counter
+                      </span>
+                      <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.65)', marginTop: '2px' }}>
+                        Scan via GPay, PhonePe, Paytm, or BHIM upon delivery or at the restaurant counter
+                      </span>
+                    </div>
+                  </label>
                 </div>
               </div>
 
@@ -423,7 +448,7 @@ export default function Checkout() {
                   <span>Transmitting Order to Kitchen...</span>
                 ) : (
                   <>
-                    <span>Confirm & Place Order (₹{grandTotal})</span>
+                    <span>Confirm & Place Order (₹{effectiveGrandTotal})</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -482,7 +507,15 @@ export default function Checkout() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                   <span>Delivery Charge</span>
-                  <span>{deliveryCharge === 0 ? <strong style={{ color: '#4ADE80' }}>FREE</strong> : `₹${deliveryCharge}`}</span>
+                  <span>
+                    {!isDelivery ? (
+                      <strong style={{ color: '#4ADE80' }}>FREE</strong>
+                    ) : deliveryCharge === 0 ? (
+                      <strong style={{ color: '#4ADE80' }}>FREE</strong>
+                    ) : (
+                      `₹${deliveryCharge}`
+                    )}
+                  </span>
                 </div>
 
                 <div
@@ -497,14 +530,16 @@ export default function Checkout() {
                   }}
                 >
                   <span>Grand Total</span>
-                  <span>₹{grandTotal}</span>
+                  <span>₹{effectiveGrandTotal}</span>
                 </div>
               </div>
 
               <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'rgba(184, 154, 100, 0.08)', border: '1px solid rgba(184, 154, 100, 0.15)', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', lineHeight: 1.6 }}>
                 ✓ Live status notifications via SMS<br />
                 ✓ Freshly made upon order placement<br />
-                ✓ Delivered hot in food-grade thermal packaging
+                {formData.fulfillmentType === 'delivery' && <>✓ Delivered hot in food-grade thermal packaging</>}
+                {formData.fulfillmentType === 'pickup' && <>✓ Freshly packed and ready at the takeaway pickup counter</>}
+                {formData.fulfillmentType === 'dine-in' && <>✓ Freshly prepared for your reserved dining table</>}
               </div>
             </div>
           </div>
@@ -528,7 +563,7 @@ export default function Checkout() {
         >
           <div
             style={{
-              backgroundColor: '#191410',
+              backgroundColor: '#0E1612',
               border: '1.5px solid var(--color-brass)',
               borderRadius: '16px',
               padding: '32px 28px',
@@ -627,6 +662,18 @@ export default function Checkout() {
               <Smartphone size={16} />
               <span>Open Google Pay / PhonePe / Paytm</span>
             </a>
+
+            {/* Optional UPI Payment Proof Dropzone */}
+            <div style={{ textAlign: 'left', marginBottom: '14px' }}>
+              <ImageUploadDropzone
+                compact={true}
+                label="Attach Payment Screenshot / UTR Receipt (Optional)"
+                helperText="JPEG or PNG transaction proof up to 5 MB"
+                onFileSelected={handleProofSelected}
+                isUploading={isUploadingProof}
+                uploadedUrl={paymentProofUrl}
+              />
+            </div>
 
             {/* Track Order Confirmation */}
             <button

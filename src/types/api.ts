@@ -172,14 +172,25 @@ export interface CreatePartyInquiryDto {
 
 export interface PartyInquiryResponse {
   id: string;
+  _id?: string;
   customerName: string;
   phone: string;
   email?: string;
   eventType: string;
   preferredDate: string;
   guestCount: number;
+  budgetRange?: string;
+  specialRequirements?: string;
   status: string;
-  createdAt: string;
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
+}
+
+export interface PartyInquiryApiResponse {
+  success: boolean;
+  inquiryId?: string;
+  inquiry: PartyInquiryResponse;
+  message: string;
 }
 
 export interface ReviewItem {
@@ -192,6 +203,25 @@ export interface ReviewItem {
   isApproved: boolean;
   staffReply?: string;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ReviewStats {
+  averageRating: number;
+  totalReviews: number;
+  distribution: { 5: number; 4: number; 3: number; 2: number; 1: number };
+  popularDishesMentioned: string[];
+}
+
+export interface PublicReviewsApiResponse {
+  success: boolean;
+  reviews: ReviewItem[];
+}
+
+export interface SubmitReviewApiResponse {
+  success: boolean;
+  message: string;
+  review?: ReviewItem;
 }
 
 export interface CreateReviewDto {
@@ -199,6 +229,7 @@ export interface CreateReviewDto {
   rating: number;
   comment: string;
   dishName?: string;
+  source?: 'website' | 'google' | 'direct';
 }
 
 export interface RestaurantSettings {
@@ -227,18 +258,28 @@ export interface RestaurantSettings {
 
 export interface Promotion {
   id: string;
+  _id?: string;
   title: string;
   subtitle: string;
   price: number;
-  originalPrice: number;
+  originalPrice?: number;
+  discountPercent?: number;
   serves: string;
   badge: string;
   items: string[];
   image: string;
-  startDate?: string;
-  endDate?: string;
+  startDate?: string | Date;
+  endDate?: string | Date;
   isActive: boolean;
   displayOrder: number;
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
+}
+
+export interface PromotionsApiResponse {
+  success: boolean;
+  promotions: Promotion[];
+  message?: string;
 }
 
 export interface GalleryItem {
@@ -249,4 +290,109 @@ export interface GalleryItem {
   description: string;
   isFeatured: boolean;
   displayOrder: number;
+}
+
+export type OfferDiscountType = 'percentage' | 'fixed' | 'free_shipping';
+export type OfferFulfillmentType = 'delivery' | 'dine-in' | 'pickup';
+
+export interface Offer {
+  id: string;
+  _id?: string;
+  code: string;
+  title: string;
+  description?: string;
+  discountType: OfferDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number;
+  minOrderValue: number;
+  startDate?: string | Date;
+  endDate?: string | Date;
+  usageLimit?: number;
+  usedCount: number;
+  perUserLimit: number;
+  applicableFulfillment: OfferFulfillmentType[];
+  displayOnBanner: boolean;
+  bannerText?: string;
+  isActive: boolean;
+  createdAt?: string | Date;
+  updatedAt?: string | Date;
+}
+
+export interface OfferValidationResult {
+  valid: boolean;
+  code: string;
+  discountType: OfferDiscountType;
+  discountValue: number;
+  discountPaise: number;
+  discountAmount: number;
+  message: string;
+  offer?: Partial<Offer>;
+}
+
+export interface OffersApiResponse {
+  success: boolean;
+  count?: number;
+  offers?: Offer[];
+  banners?: Offer[];
+  message?: string;
+}
+
+export interface OfferValidationPayload {
+  code: string;
+  subtotal?: number;
+  subtotalPaise?: number;
+  fulfillmentType?: string;
+}
+
+export interface ProcessedUploadResult {
+  url: string;
+  filename: string;
+  size: number;
+  provider: 'cloudinary' | 'local';
+  publicId?: string;
+  format?: string;
+  width?: number;
+  height?: number;
+  mimeType?: string;
+  originalName?: string;
+  message?: string;
+}
+
+export interface CustomerPhotoSubmission {
+  id?: string;
+  imageUrl: string;
+  caption?: string;
+  sectionId?: string;
+  storageProvider?: string;
+  status?: 'pending' | 'approved' | 'rejected';
+  createdAt?: string;
+}
+
+export interface UploadValidationResult {
+  valid: boolean;
+  error?: string;
+}
+
+export interface GallerySection {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface PublicPhotosApiResponse {
+  success: boolean;
+  photos: any[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  message?: string;
+}
+
+export interface PublicSectionsApiResponse {
+  success: boolean;
+  sections: any[];
+  message?: string;
 }

@@ -186,8 +186,8 @@ export default function About() {
                     borderRadius: '20px',
                     fontSize: '11px',
                     fontWeight: 700,
-                    backgroundColor: 'rgba(184, 154, 100, 0.9)',
-                    color: '#1F1A16',
+                    backgroundColor: 'rgba(200, 169, 126, 0.9)',
+                    color: '#0D1411',
                     backdropFilter: 'blur(8px)',
                   }}
                 >
@@ -612,7 +612,7 @@ export default function About() {
                   padding: '14px 28px',
                   borderRadius: '6px',
                   backgroundColor: 'var(--color-brass)',
-                  color: '#1F1A16',
+                  color: '#0D1411',
                   fontFamily: 'var(--font-sans)',
                   fontSize: '13px',
                   fontWeight: 700,

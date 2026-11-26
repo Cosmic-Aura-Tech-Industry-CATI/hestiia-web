@@ -98,8 +98,8 @@
   aspect-ratio: 4 / 3;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(184, 154, 100, 0.2);
-  background-color: #120E0B;
+  border: 1px solid rgba(200, 169, 126, 0.2);
+  background-color: #080D0B;
   cursor: pointer;
   flex-shrink: 0;
   text-decoration: none;
@@ -212,8 +212,8 @@
 }
 
 .gallery-cta-btn:hover {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
   transform: translateY(-1px);
 }
 
@@ -264,10 +264,10 @@
   max-height: 80vh;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(184, 154, 100, 0.3);
+  border: 1px solid rgba(200, 169, 126, 0.3);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
   position: relative;
-  background-color: #120E0B;
+  background-color: #080D0B;
 }
 
 .gallery-lightbox-img {

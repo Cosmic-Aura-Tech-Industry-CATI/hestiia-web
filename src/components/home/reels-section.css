@@ -252,8 +252,8 @@
   aspect-ratio: 9 / 16;
   border-radius: 18px;
   overflow: hidden;
-  background: linear-gradient(145deg, #1F1914 0%, #120E0B 100%);
-  border: 1px solid rgba(184, 154, 100, 0.24);
+  background: linear-gradient(145deg, #16221B 0%, #080D0B 100%);
+  border: 1px solid rgba(200, 169, 126, 0.24);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
   cursor: pointer;
   display: flex;

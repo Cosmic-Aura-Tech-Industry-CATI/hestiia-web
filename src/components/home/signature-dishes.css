@@ -1,7 +1,7 @@
 /* Signature Dishes Teaser Styles */
 .signature-dishes-section {
   position: relative;
-  background-color: #1F1A16;
+  background-color: #0D1411;
   border-top: 1px solid rgba(184, 154, 100, 0.12);
   width: 100%;
 }
@@ -322,9 +322,9 @@
 }
 
 .dish-card__btn:hover {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
-  border-color: var(--color-brass, #B89A64);
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
+  border-color: var(--color-brass, #C8A97E);
 }
 
 .dish-card__btn:hover .dish-btn-arrow {
@@ -376,8 +376,8 @@
 }
 
 .signature-menu-btn:hover {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
   transform: translateY(-1px);
 }
 

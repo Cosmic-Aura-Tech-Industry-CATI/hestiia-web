@@ -1,33 +1,47 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Tag, Copy, Check, Clock, Sparkles } from 'lucide-react'
+import Link from 'next/link'
+import { Copy, Check, Clock, Sparkles, Users, UtensilsCrossed, ArrowRight } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { OFFERS_CONFIG } from '../content/offers'
 import { RESTAURANT } from '../content/restaurant'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
-import { promotionsService } from '../services/promotions.service'
+import { promotionsService, cleanPromotionItem } from '../services/promotions.service'
 import type { Promotion } from '../types/api'
 
 export default function Offers() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [promotions, setPromotions] = useState<Promotion[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    let isMounted = true
+
     promotionsService
       .getPromotions()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setPromotions(data)
+        if (isMounted) {
+          if (Array.isArray(data) && data.length > 0) {
+            setPromotions(data)
+          }
+          setIsLoading(false)
         }
       })
       .catch(() => {
-        // Fallback silently
+        if (isMounted) {
+          setIsLoading(false)
+        }
       })
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   const handleCopy = (code: string) => {
+    if (!code) return
     navigator.clipboard.writeText(code)
     setCopiedCode(code)
     setTimeout(() => {
@@ -35,9 +49,15 @@ export default function Offers() {
     }, 2000)
   }
 
-  // Display either dynamic backend promotions or static items
-  const activeItems = promotions.length > 0 ? promotions : OFFERS_CONFIG.items
-  const hasActiveOffers = (OFFERS_CONFIG.enabled && OFFERS_CONFIG.items.length > 0) || promotions.length > 0
+  // Display either dynamic backend promotions or cleaned static fallback items
+  const activeItems: Promotion[] =
+    promotions.length > 0
+      ? promotions
+      : OFFERS_CONFIG.enabled && OFFERS_CONFIG.items && OFFERS_CONFIG.items.length > 0
+      ? OFFERS_CONFIG.items.map((item, idx) => cleanPromotionItem(item, idx))
+      : []
+
+  const hasActiveOffers = activeItems.length > 0
 
   return (
     <>
@@ -51,12 +71,12 @@ export default function Offers() {
       <section
         style={{
           padding: '64px 0 96px',
-          backgroundColor: '#16110E',
+          backgroundColor: '#0E1713',
           minHeight: '45vh',
         }}
       >
         <div className="container">
-          {!hasActiveOffers ? (
+          {!isLoading && !hasActiveOffers ? (
             /* Friendly Empty / Coming Soon State */
             <div
               style={{
@@ -64,7 +84,7 @@ export default function Offers() {
                 margin: '0 auto',
                 padding: '48px 36px',
                 borderRadius: '16px',
-                backgroundColor: 'rgba(38, 31, 26, 0.75)',
+                backgroundColor: 'rgba(20, 38, 31, 0.75)',
                 border: '1px solid rgba(184, 154, 100, 0.25)',
                 textAlign: 'center',
                 boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4)',
@@ -137,7 +157,7 @@ export default function Offers() {
                     padding: '13px 26px',
                     borderRadius: '8px',
                     backgroundColor: 'var(--color-brass)',
-                    color: '#1F1A16',
+                    color: '#0D1411',
                     fontFamily: 'var(--font-sans)',
                     fontSize: '13px',
                     fontWeight: 600,
@@ -157,120 +177,319 @@ export default function Offers() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
                 gap: '28px',
               }}
             >
-              {activeItems.map((offer: any) => (
-                <div
-                  key={offer.id}
-                  style={{
-                    padding: '32px',
-                    borderRadius: '12px',
-                    backgroundColor: 'rgba(38, 31, 26, 0.8)',
-                    border: '1px solid rgba(184, 154, 100, 0.25)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '20px',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                      <Tag size={16} color="var(--color-brass)" />
-                      <h3
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          fontSize: '24px',
-                          fontWeight: 400,
-                          color: 'var(--color-text-inverse)',
-                          margin: 0,
-                        }}
-                      >
-                        {offer.title}
-                      </h3>
-                    </div>
+              {activeItems.map((offer) => {
+                const couponCode = offer.badge || 'SPECIAL'
+                const isCopied = copiedCode === couponCode
+                const validText = offer.endDate
+                  ? new Date(offer.endDate).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : null
 
-                    <p style={{ fontSize: '14px', lineHeight: 1.7, color: 'rgba(246, 239, 228, 0.8)', margin: '0 0 16px' }}>
-                      {offer.description || offer.subtitle}
-                    </p>
-
-                    {(offer.terms || offer.items) && (offer.terms || offer.items).length > 0 && (
-                      <ul
-                        style={{
-                          paddingLeft: '18px',
-                          margin: '0 0 16px',
-                          fontSize: '12px',
-                          lineHeight: 1.6,
-                          color: 'rgba(246, 239, 228, 0.6)',
-                        }}
-                      >
-                        {(offer.terms || offer.items).map((term: string, i: number) => (
-                          <li key={i}>{term}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div
+                return (
+                  <article
+                    key={offer.id}
                     style={{
-                      borderTop: '1px solid rgba(184, 154, 100, 0.15)',
-                      paddingTop: '16px',
+                      borderRadius: '16px',
+                      backgroundColor: 'rgba(18, 32, 26, 0.85)',
+                      border: '1px solid rgba(184, 154, 100, 0.25)',
+                      overflow: 'hidden',
                       display: 'flex',
-                      flexWrap: 'wrap',
+                      flexDirection: 'column',
                       justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
+                      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
+                      transition: 'transform 0.25s ease, border-color 0.25s ease',
                     }}
                   >
-                    {(offer.code || offer.badge) && (
-                      <button
-                        onClick={() => handleCopy(offer.code || offer.badge)}
+                    {/* Visual Banner */}
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: '180px',
+                        overflow: 'hidden',
+                        backgroundColor: '#14261F',
+                      }}
+                    >
+                      <img
+                        src={offer.image || '/images/dishes/handi-paneer.jpg'}
+                        alt={offer.title}
+                        loading="lazy"
                         style={{
-                          display: 'inline-flex',
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background:
+                            'linear-gradient(to top, rgba(14, 23, 19, 0.95) 0%, rgba(14, 23, 19, 0.2) 60%, transparent 100%)',
+                        }}
+                      />
+
+                      {/* Badge / Discount Tag */}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '12px',
+                          left: '12px',
+                          display: 'flex',
                           alignItems: 'center',
                           gap: '6px',
-                          padding: '6px 12px',
+                          padding: '5px 10px',
                           borderRadius: '6px',
-                          backgroundColor: 'rgba(184, 154, 100, 0.15)',
-                          border: '1px dashed var(--color-brass)',
+                          backgroundColor: 'rgba(14, 23, 19, 0.85)',
+                          border: '1px solid var(--color-brass)',
                           color: 'var(--color-brass)',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {copiedCode === (offer.code || offer.badge) ? (
-                          <>
-                            <Check size={12} />
-                            <span>COPIED</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} />
-                            <span>{offer.code || offer.badge}</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-
-                    {offer.validTill && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
                           fontSize: '11px',
-                          color: 'rgba(246, 239, 228, 0.5)',
+                          fontWeight: 700,
+                          letterSpacing: '0.06em',
+                          textTransform: 'uppercase',
+                          backdropFilter: 'blur(4px)',
                         }}
                       >
-                        <Clock size={12} />
-                        Valid till {offer.validTill}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
+                        <Sparkles size={12} />
+                        <span>{offer.badge || 'Chef Special'}</span>
+                      </div>
+
+                      {offer.serves && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            bottom: '10px',
+                            right: '12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            backgroundColor: 'rgba(14, 23, 19, 0.85)',
+                            color: 'rgba(246, 239, 228, 0.8)',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                          }}
+                        >
+                          <Users size={12} color="var(--color-brass)" />
+                          <span>Serves {offer.serves}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Card Content */}
+                    <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                      <div style={{ marginBottom: '14px' }}>
+                        <h3
+                          style={{
+                            fontFamily: 'var(--font-serif)',
+                            fontSize: '22px',
+                            fontWeight: 400,
+                            color: 'var(--color-text-inverse)',
+                            margin: '0 0 6px',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {offer.title}
+                        </h3>
+
+                        {offer.subtitle && (
+                          <p
+                            style={{
+                              fontSize: '13px',
+                              lineHeight: 1.6,
+                              color: 'rgba(246, 239, 228, 0.75)',
+                              margin: 0,
+                            }}
+                          >
+                            {offer.subtitle}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Pricing Display */}
+                      {offer.price > 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'baseline',
+                            gap: '10px',
+                            marginBottom: '16px',
+                            padding: '10px 14px',
+                            borderRadius: '8px',
+                            backgroundColor: 'rgba(27, 77, 62, 0.25)',
+                            border: '1px solid rgba(27, 77, 62, 0.4)',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '20px',
+                              fontWeight: 700,
+                              color: 'var(--color-brass-light)',
+                              fontFamily: 'var(--font-serif)',
+                            }}
+                          >
+                            ₹{offer.price}
+                          </span>
+                          {offer.originalPrice > offer.price && (
+                            <>
+                              <span
+                                style={{
+                                  fontSize: '13px',
+                                  color: 'rgba(246, 239, 228, 0.45)',
+                                  textDecoration: 'line-through',
+                                }}
+                              >
+                                ₹{offer.originalPrice}
+                              </span>
+                              {offer.discountPercent && (
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    color: '#4ADE80',
+                                    backgroundColor: 'rgba(74, 222, 128, 0.12)',
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                  }}
+                                >
+                                  {offer.discountPercent}% OFF
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Included Items Pills */}
+                      {Array.isArray(offer.items) && offer.items.length > 0 && (
+                        <div style={{ marginTop: 'auto', marginBottom: '18px' }}>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.08em',
+                              color: 'var(--color-brass)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              marginBottom: '8px',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <UtensilsCrossed size={12} />
+                            Included Delicacies:
+                          </span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                            {offer.items.map((item, idx) => (
+                              <span
+                                key={idx}
+                                style={{
+                                  fontSize: '11px',
+                                  padding: '3px 8px',
+                                  borderRadius: '4px',
+                                  backgroundColor: 'rgba(246, 239, 228, 0.06)',
+                                  border: '1px solid rgba(246, 239, 228, 0.12)',
+                                  color: 'rgba(246, 239, 228, 0.85)',
+                                }}
+                              >
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Card Footer */}
+                      <div
+                        style={{
+                          borderTop: '1px solid rgba(184, 154, 100, 0.15)',
+                          paddingTop: '14px',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '10px',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(couponCode)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            backgroundColor: isCopied
+                              ? 'rgba(74, 222, 128, 0.15)'
+                              : 'rgba(184, 154, 100, 0.15)',
+                            border: `1px dashed ${isCopied ? '#4ADE80' : 'var(--color-brass)'}`,
+                            color: isCopied ? '#4ADE80' : 'var(--color-brass)',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease',
+                          }}
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check size={12} />
+                              <span>COPIED</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} />
+                              <span>{couponCode}</span>
+                            </>
+                          )}
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          {validText && (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '11px',
+                                color: 'rgba(246, 239, 228, 0.5)',
+                              }}
+                            >
+                              <Clock size={12} />
+                              Till {validText}
+                            </span>
+                          )}
+
+                          <Link
+                            href="/menu"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: 'var(--color-brass-light)',
+                              textDecoration: 'none',
+                            }}
+                          >
+                            <span>Order</span>
+                            <ArrowRight size={13} />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
             </div>
           )}
         </div>

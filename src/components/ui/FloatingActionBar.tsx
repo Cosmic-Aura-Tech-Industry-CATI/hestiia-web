@@ -64,11 +64,11 @@ export default function FloatingActionBar() {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '6px 10px',
-          backgroundColor: 'rgba(26, 21, 18, 0.94)',
+          backgroundColor: 'rgba(13, 20, 17, 0.94)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
           borderRadius: '40px',
-          border: '1px solid rgba(184, 154, 100, 0.28)',
+          border: '1px solid rgba(200, 169, 126, 0.3)',
           boxShadow: '0 10px 30px rgba(0, 0, 0, 0.6)',
         }}
       >
@@ -157,7 +157,7 @@ export default function FloatingActionBar() {
             gap: '5px',
             padding: '8px 14px',
             backgroundColor: 'var(--color-brass)',
-            color: '#1F1A16',
+            color: '#0D1411',
             borderRadius: '20px',
             fontSize: '12px',
             fontFamily: 'var(--font-sans)',

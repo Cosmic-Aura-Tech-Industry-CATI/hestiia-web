@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Sparkles } from 'lucide-react'
-import { POPULAR_DISHES, MENU_CATEGORIES } from '../../content/menu'
+import { POPULAR_DISHES, MENU_CATEGORIES, DISHES as STATIC_DISHES, type Dish } from '../../content/menu'
+import { menuService } from '../../services/menu.service'
 import ShinyText from '../reactbits/ShinyText'
 import Magnet from '../reactbits/Magnet'
 import ClickSpark from '../reactbits/ClickSpark'
@@ -22,8 +23,53 @@ export default function SignatureDishes() {
 
   const [isMobile, setIsMobile] = useState<boolean>(false)
   const [activeMobileIndex, setActiveMobileIndex] = useState<number>(0)
+  const [featuredDishes, setFeaturedDishes] = useState<Dish[]>(POPULAR_DISHES.slice(0, 6))
 
-  const featuredDishes = POPULAR_DISHES.slice(0, 6)
+  useEffect(() => {
+    let isMounted = true
+    menuService
+      .getDishes()
+      .then((fetched) => {
+        if (!isMounted || !Array.isArray(fetched) || fetched.length === 0) return
+        const sigs = fetched.filter(d => d.available !== false && d.isVeg !== false && d.isSignature)
+        const pool = sigs.length > 0 ? sigs : fetched.filter(d => d.available !== false && d.isVeg !== false)
+        if (pool.length === 0) return
+        const mapped: Dish[] = pool.slice(0, 6).map((d) => {
+          const existing = STATIC_DISHES.find(sd => sd.slug === d.slug || sd.id === d.id)
+          return {
+            id: d.id,
+            slug: d.slug,
+            name: d.name,
+            suggestedName: existing?.suggestedName || null,
+            categoryId: existing?.categoryId || d.category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            price: d.price,
+            isVeg: true,
+            description: d.description || existing?.description || '',
+            sourceDescription: existing?.sourceDescription || null,
+            portion: existing?.portion || null,
+            options: existing?.options || null,
+            spiceLevel: d.spiceLevel || existing?.spiceLevel || 1,
+            popular: true,
+            tags: existing?.tags || ['pure-veg'],
+            image: d.image
+              ? { src: d.image, srcSmall: d.image, alt: d.name, isIllustrative: false }
+              : existing?.image || null,
+            seo: existing?.seo || { title: d.name, metaDescription: d.description, keywords: [d.name] },
+            detail: existing?.detail || {
+              story: d.fullDescription || d.description,
+              ingredients: d.ingredients || [],
+              servesPeople: 2,
+              pairsWith: [],
+            },
+          }
+        })
+        setFeaturedDishes(mapped)
+      })
+      .catch(() => {})
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   // Track viewport size
   useEffect(() => {
