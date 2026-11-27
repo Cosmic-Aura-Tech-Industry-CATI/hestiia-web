@@ -108,8 +108,8 @@ export default function Preloader({ onComplete }: PreloaderProps) {
           left: 0,
           width: '50%',
           height: '100%',
-          backgroundColor: '#1F1A16',
-          borderRight: '1px solid rgba(184, 154, 100, 0.1)',
+          backgroundColor: '#0D1411',
+          borderRight: '1px solid rgba(200, 169, 126, 0.12)',
         }}
       />
       <div
@@ -120,8 +120,8 @@ export default function Preloader({ onComplete }: PreloaderProps) {
           right: 0,
           width: '50%',
           height: '100%',
-          backgroundColor: '#1F1A16',
-          borderLeft: '1px solid rgba(184, 154, 100, 0.1)',
+          backgroundColor: '#0D1411',
+          borderLeft: '1px solid rgba(200, 169, 126, 0.12)',
         }}
       />
 

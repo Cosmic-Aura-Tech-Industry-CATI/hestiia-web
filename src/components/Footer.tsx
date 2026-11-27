@@ -51,8 +51,8 @@ export default function Footer() {
       ref={footerRef}
       className="footer"
       style={{
-        backgroundColor: '#140F0C',
-        borderTop: '1px solid rgba(184, 154, 100, 0.15)',
+        backgroundColor: '#090F0C',
+        borderTop: '1px solid rgba(200, 169, 126, 0.15)',
         overflow: 'hidden',
       }}
     >

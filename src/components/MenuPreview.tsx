@@ -28,7 +28,7 @@ import {
 import { menuService } from '../services/menu.service'
 
 export default function MenuPreview() {
-  const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart } = useCart()
+  const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart, isCartOpen } = useCart()
   const [categories, setCategories] = useState<MenuCategory[]>(STATIC_CATEGORIES)
   const [allDishes, setAllDishes] = useState<Dish[]>(STATIC_DISHES)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -73,7 +73,7 @@ export default function MenuPreview() {
 
         if (Array.isArray(fetchedDishes) && fetchedDishes.length > 0) {
           const mappedDishes: Dish[] = fetchedDishes
-            .filter(d => d.available !== false)
+            .filter(d => d.available !== false && d.isVeg !== false)
             .map(d => {
               const existing = STATIC_DISHES.find(
                 sd => sd.id === d.id || sd.slug === d.slug || sd.name.toLowerCase() === d.name.toLowerCase()
@@ -216,9 +216,9 @@ export default function MenuPreview() {
           delay: shouldReduceMotion ? 0 : Math.min(idx * 0.02, 0.25),
         }}
         style={{
-          backgroundColor: 'rgba(38, 31, 26, 0.75)',
+          backgroundColor: 'rgba(22, 34, 27, 0.75)',
           borderRadius: '14px',
-          border: '1px solid rgba(184, 154, 100, 0.18)',
+          border: '1px solid rgba(200, 169, 126, 0.18)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -232,7 +232,7 @@ export default function MenuPreview() {
             position: 'relative',
             width: '100%',
             paddingTop: '62.5%', // 16:10 aspect ratio
-            backgroundColor: '#16120F',
+            backgroundColor: '#0E1612',
             overflow: 'hidden',
           }}
         >
@@ -263,7 +263,7 @@ export default function MenuPreview() {
               left: 0,
               right: 0,
               height: '35%',
-              background: 'linear-gradient(to top, rgba(38, 31, 26, 0.95), transparent)',
+              background: 'linear-gradient(to top, rgba(22, 34, 27, 0.95), transparent)',
               pointerEvents: 'none',
             }}
           />
@@ -287,15 +287,15 @@ export default function MenuPreview() {
                 style={{
                   width: '18px',
                   height: '18px',
-                  border: '1.5px solid #2F7D4F',
+                  border: '1.5px solid var(--color-veg)',
                   borderRadius: '3px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: 'rgba(31, 26, 22, 0.88)',
+                  backgroundColor: 'rgba(16, 25, 20, 0.88)',
                 }}
               >
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2F7D4F' }} />
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-veg)' }} />
               </div>
 
               {dish.popular && (
@@ -306,7 +306,7 @@ export default function MenuPreview() {
                     fontWeight: 700,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    color: '#1F1A16',
+                    color: '#0D1411',
                     backgroundColor: 'var(--color-brass)',
                     padding: '3px 8px',
                     borderRadius: '4px',
@@ -328,8 +328,8 @@ export default function MenuPreview() {
                   fontSize: '10px',
                   fontFamily: 'var(--font-sans)',
                   color: 'rgba(246, 239, 228, 0.9)',
-                  backgroundColor: 'rgba(22, 17, 14, 0.85)',
-                  border: '1px solid rgba(184, 154, 100, 0.3)',
+                  backgroundColor: 'rgba(14, 22, 18, 0.85)',
+                  border: '1px solid rgba(200, 169, 126, 0.3)',
                   padding: '3px 8px',
                   borderRadius: '12px',
                   whiteSpace: 'nowrap',
@@ -351,10 +351,10 @@ export default function MenuPreview() {
                 fontSize: '11px',
                 fontFamily: 'var(--font-sans)',
                 color: 'rgba(246, 239, 228, 0.85)',
-                backgroundColor: 'rgba(31, 26, 22, 0.75)',
+                backgroundColor: 'rgba(16, 25, 20, 0.75)',
                 padding: '2px 6px',
                 borderRadius: '4px',
-                border: '1px solid rgba(184, 154, 100, 0.2)',
+                border: '1px solid rgba(200, 169, 126, 0.2)',
               }}
             >
               {dish.portion}
@@ -560,7 +560,7 @@ export default function MenuPreview() {
               gap: '8px',
               padding: '12px 24px',
               backgroundColor: 'var(--color-brass)',
-              color: '#1F1A16',
+              color: '#0D1411',
               borderRadius: 'var(--radius-sm)',
               fontFamily: 'var(--font-sans)',
               fontSize: '12px',
@@ -580,8 +580,8 @@ export default function MenuPreview() {
         {/* Luxury Unified Menu Control Bar: Category Dropdown + Search + Price Filter */}
         <div
           style={{
-            backgroundColor: 'rgba(38, 31, 26, 0.85)',
-            border: '1px solid rgba(184, 154, 100, 0.3)',
+            backgroundColor: 'rgba(22, 34, 27, 0.85)',
+            border: '1px solid rgba(200, 169, 126, 0.3)',
             borderRadius: '16px',
             padding: '20px 24px',
             marginBottom: '36px',
@@ -623,8 +623,8 @@ export default function MenuPreview() {
                     width: '100%',
                     padding: '12px 38px 12px 14px',
                     borderRadius: '8px',
-                    backgroundColor: '#16110E',
-                    border: '1px solid rgba(184, 154, 100, 0.35)',
+                    backgroundColor: '#0E1612',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
                     color: '#F6EFE4',
                     fontFamily: 'var(--font-sans)',
                     fontSize: '13px',
@@ -635,13 +635,13 @@ export default function MenuPreview() {
                     boxSizing: 'border-box',
                   }}
                 >
-                  <option value="all" style={{ backgroundColor: '#191410', color: '#F6EFE4' }}>
+                  <option value="all" style={{ backgroundColor: '#0D1411', color: '#F6EFE4' }}>
                     ✨ All Categories ({allDishes.length} Dishes)
                   </option>
                   {categories.map((cat) => {
                     const count = allDishes.filter(d => d.categoryId === cat.id || d.categoryId === cat.name.toLowerCase()).length
                     return (
-                      <option key={cat.id} value={cat.id} style={{ backgroundColor: '#191410', color: '#F6EFE4' }}>
+                      <option key={cat.id} value={cat.id} style={{ backgroundColor: '#0D1411', color: '#F6EFE4' }}>
                         {cat.name} ({count})
                       </option>
                     )
@@ -684,8 +684,8 @@ export default function MenuPreview() {
                     width: '100%',
                     padding: '12px 38px 12px 38px',
                     borderRadius: '8px',
-                    backgroundColor: '#16110E',
-                    border: '1px solid rgba(184, 154, 100, 0.35)',
+                    backgroundColor: '#0E1612',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
                     color: '#F6EFE4',
                     fontFamily: 'var(--font-sans)',
                     fontSize: '13px',
@@ -747,8 +747,8 @@ export default function MenuPreview() {
                     width: '100%',
                     padding: '12px 38px 12px 14px',
                     borderRadius: '8px',
-                    backgroundColor: '#16110E',
-                    border: '1px solid rgba(184, 154, 100, 0.35)',
+                    backgroundColor: '#0E1612',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
                     color: '#F6EFE4',
                     fontFamily: 'var(--font-sans)',
                     fontSize: '13px',
@@ -759,9 +759,9 @@ export default function MenuPreview() {
                     boxSizing: 'border-box',
                   }}
                 >
-                  <option value="default" style={{ backgroundColor: '#191410', color: '#F6EFE4' }}>Default Order</option>
-                  <option value="price_asc" style={{ backgroundColor: '#191410', color: '#F6EFE4' }}>Price: Low to High (₹ to ₹₹₹)</option>
-                  <option value="price_desc" style={{ backgroundColor: '#191410', color: '#F6EFE4' }}>Price: High to Low (₹₹₹ to ₹)</option>
+                  <option value="default" style={{ backgroundColor: '#0D1411', color: '#F6EFE4' }}>Default Order</option>
+                  <option value="price_asc" style={{ backgroundColor: '#0D1411', color: '#F6EFE4' }}>Price: Low to High (₹ to ₹₹₹)</option>
+                  <option value="price_desc" style={{ backgroundColor: '#0D1411', color: '#F6EFE4' }}>Price: High to Low (₹₹₹ to ₹)</option>
                 </select>
                 <ChevronDown
                   size={16}
@@ -845,12 +845,12 @@ export default function MenuPreview() {
                       flexWrap: 'wrap',
                       gap: '12px',
                       padding: '16px 22px',
-                      backgroundColor: 'rgba(38, 31, 26, 0.65)',
+                      backgroundColor: 'rgba(22, 34, 27, 0.65)',
                       borderRadius: '12px',
                       borderLeft: '4px solid var(--color-brass)',
-                      borderRight: '1px solid rgba(184, 154, 100, 0.15)',
-                      borderTop: '1px solid rgba(184, 154, 100, 0.15)',
-                      borderBottom: '1px solid rgba(184, 154, 100, 0.15)',
+                      borderRight: '1px solid rgba(200, 169, 126, 0.15)',
+                      borderTop: '1px solid rgba(200, 169, 126, 0.15)',
+                      borderBottom: '1px solid rgba(200, 169, 126, 0.15)',
                       marginBottom: '22px',
                     }}
                   >
@@ -919,9 +919,9 @@ export default function MenuPreview() {
                 alignItems: 'center',
                 marginBottom: '24px',
                 padding: '14px 20px',
-                backgroundColor: 'rgba(38, 31, 26, 0.5)',
+                backgroundColor: 'rgba(22, 34, 27, 0.5)',
                 borderRadius: '8px',
-                border: '1px solid rgba(184, 154, 100, 0.15)',
+                border: '1px solid rgba(200, 169, 126, 0.15)',
                 flexWrap: 'wrap',
                 gap: '8px',
               }}
@@ -939,9 +939,9 @@ export default function MenuPreview() {
                 style={{
                   padding: '48px 24px',
                   textAlign: 'center',
-                  backgroundColor: 'rgba(38, 31, 26, 0.6)',
+                  backgroundColor: 'rgba(22, 34, 27, 0.6)',
                   borderRadius: '12px',
-                  border: '1px solid rgba(184, 154, 100, 0.2)',
+                  border: '1px solid rgba(200, 169, 126, 0.2)',
                 }}
               >
                 <Search size={36} color="var(--color-brass)" style={{ margin: '0 auto 12px', opacity: 0.7 }} />
@@ -1030,9 +1030,9 @@ export default function MenuPreview() {
         </p>
       </div>
 
-      {/* Floating Bottom Cart Bar (Sticky when cart has items) */}
+      {/* Floating Bottom Cart Bar (Sticky when cart has items and drawer is closed) */}
       <AnimatePresence>
-        {totalItemCount > 0 && (
+        {totalItemCount > 0 && !isCartOpen && (
           <motion.div
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -1046,14 +1046,14 @@ export default function MenuPreview() {
               zIndex: 9999,
               width: 'calc(100% - 32px)',
               maxWidth: '560px',
-              backgroundColor: '#191410',
+              backgroundColor: '#0E1713',
               border: '1.5px solid var(--color-brass)',
               borderRadius: '14px',
               padding: '12px 18px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              boxShadow: '0 12px 36px rgba(0, 0, 0, 0.75)',
+              boxShadow: '0 12px 36px rgba(0, 0, 0, 0.75), 0 0 20px rgba(27, 77, 62, 0.35)',
               backdropFilter: 'blur(8px)',
             }}
           >
@@ -1066,7 +1066,7 @@ export default function MenuPreview() {
                     top: '-6px',
                     right: '-8px',
                     backgroundColor: 'var(--color-brass)',
-                    color: '#16110E',
+                    color: '#0D1411',
                     fontSize: '10px',
                     fontWeight: 800,
                     borderRadius: '50%',
@@ -1096,7 +1096,7 @@ export default function MenuPreview() {
                 onClick={openCart}
                 style={{
                   background: 'none',
-                  border: '1px solid rgba(184, 154, 100, 0.4)',
+                  border: '1px solid rgba(200, 169, 126, 0.4)',
                   color: '#F6EFE4',
                   padding: '8px 14px',
                   borderRadius: '8px',
@@ -1112,7 +1112,7 @@ export default function MenuPreview() {
                 href="/checkout"
                 style={{
                   background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
-                  color: '#16110E',
+                  color: '#0D1411',
                   padding: '8px 16px',
                   borderRadius: '8px',
                   fontSize: '12px',

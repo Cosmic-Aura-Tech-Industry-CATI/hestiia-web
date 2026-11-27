@@ -25,8 +25,8 @@ export default function PageHero({
     <section
       className="page-hero"
       style={{
-        backgroundColor: '#1F1A16',
-        borderBottom: '1px solid rgba(184, 154, 100, 0.15)',
+        backgroundColor: '#0D1411',
+        borderBottom: '1px solid rgba(200, 169, 126, 0.18)',
         paddingTop: 'calc(var(--header-height) + clamp(24px, 4vw, 40px))',
         paddingBottom: 'clamp(28px, 4vw, 48px)',
         color: 'var(--color-text-inverse)',

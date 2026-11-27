@@ -298,10 +298,18 @@ function ArcCard({
   )
 }
 
+interface GalleryRingProps {
+  items?: GalleryItem[]
+}
+
 /**
  * Main Rotating "Ring" Carousel using Framer Motion
  */
-export default function GalleryRing() {
+export default function GalleryRing({ items }: GalleryRingProps = {}) {
+  const displayItems = useMemo(() => {
+    return Array.isArray(items) && items.length > 0 ? items : GALLERY_ITEMS
+  }, [items])
+
   const containerRef = useRef<HTMLDivElement>(null)
   const isDraggingRef = useRef(false)
   const dragDistanceRef = useRef(0)
@@ -345,7 +353,7 @@ export default function GalleryRing() {
   }, [])
 
   const dims = useMemo(() => computeRingDimensions(containerWidth), [containerWidth])
-  const total = GALLERY_ITEMS.length
+  const total = displayItems.length
   const totalSpan = total * dims.step
   const halfSpan = totalSpan / 2
 
@@ -415,7 +423,7 @@ export default function GalleryRing() {
     const unsubscribe = smoothRotation.on('change', (r: number) => {
       let minDiff = Infinity
       let closest = 0
-      GALLERY_ITEMS.forEach((_, i) => {
+      displayItems.forEach((_, i) => {
         const raw = i * dims.step + r
         const rel = Math.abs((((raw + halfSpan) % totalSpan) + totalSpan) % totalSpan - halfSpan)
         if (rel < minDiff) {
@@ -426,7 +434,7 @@ export default function GalleryRing() {
       setActiveIndex((prev) => (prev !== closest ? closest : prev))
     })
     return () => unsubscribe()
-  }, [smoothRotation, dims.step, halfSpan, totalSpan])
+  }, [smoothRotation, dims.step, halfSpan, totalSpan, displayItems])
 
   // Drag / swipe handling with Framer Motion pan gesture
   const handlePanStart = () => {
@@ -520,24 +528,24 @@ export default function GalleryRing() {
   }, [resumeAutoRotateAfterDelay])
 
   const currentLightboxIndex = selectedItem
-    ? GALLERY_ITEMS.findIndex((i) => i.id === selectedItem.id)
+    ? displayItems.findIndex((i) => i.id === selectedItem.id)
     : -1
 
   const handlePrevImage = useCallback(() => {
     if (currentLightboxIndex > 0) {
-      setSelectedItem(GALLERY_ITEMS[currentLightboxIndex - 1])
+      setSelectedItem(displayItems[currentLightboxIndex - 1])
     } else {
-      setSelectedItem(GALLERY_ITEMS[GALLERY_ITEMS.length - 1])
+      setSelectedItem(displayItems[displayItems.length - 1])
     }
-  }, [currentLightboxIndex])
+  }, [currentLightboxIndex, displayItems])
 
   const handleNextImage = useCallback(() => {
-    if (currentLightboxIndex < GALLERY_ITEMS.length - 1) {
-      setSelectedItem(GALLERY_ITEMS[currentLightboxIndex + 1])
+    if (currentLightboxIndex < displayItems.length - 1) {
+      setSelectedItem(displayItems[currentLightboxIndex + 1])
     } else {
-      setSelectedItem(GALLERY_ITEMS[0])
+      setSelectedItem(displayItems[0])
     }
-  }, [currentLightboxIndex])
+  }, [currentLightboxIndex, displayItems])
 
   // Esc key and lightbox arrow navigation
   useEffect(() => {
@@ -551,7 +559,7 @@ export default function GalleryRing() {
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedItem, closeLightbox, handlePrevImage, handleNextImage])
 
-  const activeItem = GALLERY_ITEMS[activeIndex] || GALLERY_ITEMS[0]
+  const activeItem = displayItems[activeIndex] || displayItems[0]
 
   return (
     <div
@@ -589,7 +597,7 @@ export default function GalleryRing() {
           cursor: isDragging ? 'grabbing' : 'grab',
         }}
       >
-        {GALLERY_ITEMS.map((item, index) => (
+        {displayItems.map((item, index) => (
           <ArcCard
             key={item.id}
             item={item}

@@ -36,7 +36,7 @@
   padding-right: 0;
   box-sizing: border-box;
   overflow: hidden;
-  background-color: #0F0A06;
+  background-color: #0A100D;
 }
 
 @media (min-width: 768px) {
@@ -118,7 +118,7 @@
 .hero__overlay-dim {
   position: absolute;
   inset: 0;
-  background-color: rgba(15, 10, 6, var(--hero-overlay-dim));
+  background-color: rgba(10, 16, 13, var(--hero-overlay-dim));
 }
 
 /* Top header protection band */
@@ -128,7 +128,7 @@
   left: 0;
   right: 0;
   height: calc(var(--header-h) + 40px);
-  background: linear-gradient(180deg, rgba(15, 10, 6, 0.8) 0%, rgba(15, 10, 6, 0.45) 60%, transparent 100%);
+  background: linear-gradient(180deg, rgba(10, 16, 13, 0.85) 0%, rgba(10, 16, 13, 0.5) 60%, transparent 100%);
 }
 
 /* Mobile directional gradient */
@@ -137,9 +137,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(15, 10, 6, 0.35) 0%,
-    rgba(15, 10, 6, 0.72) 45%,
-    rgba(15, 10, 6, 0.92) 100%
+    rgba(10, 16, 13, 0.35) 0%,
+    rgba(10, 16, 13, 0.72) 45%,
+    rgba(10, 16, 13, 0.94) 100%
   );
 }
 
@@ -148,9 +148,9 @@
   .hero__overlay-gradient {
     background: linear-gradient(
       90deg,
-      rgba(15, 10, 6, 0.9) 0%,
-      rgba(15, 10, 6, 0.76) 32%,
-      rgba(15, 10, 6, 0.45) 58%,
+      rgba(10, 16, 13, 0.92) 0%,
+      rgba(10, 16, 13, 0.78) 32%,
+      rgba(10, 16, 13, 0.45) 58%,
       transparent 100%
     );
   }
@@ -316,18 +316,18 @@
 
 /* Primary Button (Filled Gold) */
 .hero__btn--primary {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
-  border: 1px solid var(--color-brass, #B89A64);
-  box-shadow: 0 2px 12px rgba(184, 154, 100, 0.25);
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
+  border: 1px solid var(--color-brass, #C8A97E);
+  box-shadow: 0 2px 12px rgba(200, 169, 126, 0.25);
 }
 
 .hero__btn--primary:hover {
-  background-color: var(--color-brass-light, #D4B88A);
-  border-color: var(--color-brass-light, #D4B88A);
-  color: #1F1A16;
+  background-color: var(--color-brass-light, #E2C9A5);
+  border-color: var(--color-brass-light, #E2C9A5);
+  color: #0D1411;
   transform: translateY(-1px);
-  box-shadow: 0 4px 18px rgba(184, 154, 100, 0.38);
+  box-shadow: 0 4px 18px rgba(200, 169, 126, 0.38);
 }
 
 /* Secondary Button (Outlined Gold) */

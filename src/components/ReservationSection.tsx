@@ -50,7 +50,7 @@ export default function ReservationSection() {
   }
 
   return (
-    <section className="reservation-section section" id="visit" aria-labelledby="visit-title" style={{ backgroundColor: '#1F1A16', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
+    <section className="reservation-section section" id="visit" aria-labelledby="visit-title" style={{ backgroundColor: '#0D1411', borderTop: '1px solid rgba(200, 169, 126, 0.18)' }}>
       <div className="container">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'clamp(40px, 6vw, 60px)', alignItems: 'start' }}>
           {/* Left Column: Direct Table Reservation Form */}

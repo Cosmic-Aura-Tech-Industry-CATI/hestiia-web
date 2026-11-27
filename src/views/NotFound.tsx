@@ -27,7 +27,7 @@ export default function NotFound() {
                 gap: '8px',
                 padding: '12px 24px',
                 backgroundColor: 'var(--color-brass)',
-                color: '#1F1A16',
+                color: '#0D1411',
                 borderRadius: '6px',
                 fontFamily: 'var(--font-sans)',
                 fontSize: '13px',

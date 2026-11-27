@@ -2,7 +2,7 @@
 .story-teaser {
   position: relative;
   overflow: hidden;
-  background-color: #1F1A16;
+  background-color: #0D1411;
   padding: clamp(48px, 7vw, 96px) 0;
 }
 
@@ -138,8 +138,8 @@
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .story-teaser__btn:hover {
-    background-color: var(--color-brass, #B89A64);
-    color: #1F1A16;
+    background-color: var(--color-brass, #C8A97E);
+    color: #0D1411;
     transform: translateY(-1px);
   }
 

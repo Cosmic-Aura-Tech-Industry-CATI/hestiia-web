@@ -36,28 +36,31 @@
 }
 
 :root {
-  /* Brand Palette */
-  --espresso:    #211711;
-  --deep-olive:  #353B2B;
-  --ivory:       #F5F0E7;
-  --ivory-dim:   #EDE7D8;
-  --brass:       #B89A64;
-  --brass-light: #D4B88A;
-  --charcoal:    #171715;
-  --cream:       #FAF6EE;
-  --rust:        #8B4513;
-  --warm-white:  #FDFBF7;
+  /* Brand Palette (Rich Imperial Emerald & Royal Gold) */
+  --espresso:      #0D1411; /* Deep forest obsidian background */
+  --deep-olive:    #16221B; /* Rich jade slate surface */
+  --emerald:       #1B4D3E; /* Imperial fine dining emerald */
+  --emerald-light: #256B57; /* Bright emerald hover/accent */
+  --emerald-glow:  rgba(27, 77, 62, 0.35);
+  --ivory:         #F7F4EE;
+  --ivory-dim:     #ECE6D8;
+  --brass:         #C8A97E; /* Royal champagne gold / satin brass */
+  --brass-light:   #E2C9A5;
+  --charcoal:      #080C0A; /* Deepest shade */
+  --cream:         #FBF7EF;
+  --rust:          #256B57; /* Swapped rust with rich emerald accent */
+  --warm-white:    #FDFBF7;
 
   /* Semantic */
   --bg-primary:   var(--espresso);
-  --bg-secondary: #1A120D;
+  --bg-secondary: #131B16;
   --text-primary: var(--ivory);
-  --text-muted:   #C4B49A;
+  --text-muted:   #A7B6AC;
   --text-dark:    var(--espresso);
   --accent:       var(--brass);
   --accent-light: var(--brass-light);
-  --border:       rgba(184, 154, 100, 0.2);
-  --border-light: rgba(184, 154, 100, 0.12);
+  --border:       rgba(200, 169, 126, 0.22);
+  --border-light: rgba(200, 169, 126, 0.12);
 
   /* Typography */
   --font-serif:  var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
@@ -233,18 +236,18 @@ p {
 
 /* Primary = Filled Gold */
 .btn-primary {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
-  border: 1px solid var(--color-brass, #B89A64);
-  box-shadow: 0 2px 10px rgba(184, 154, 100, 0.2);
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
+  border: 1px solid var(--color-brass, #C8A97E);
+  box-shadow: 0 2px 10px rgba(200, 169, 126, 0.2);
 }
 
 .btn-primary:hover {
-  background-color: var(--color-brass-light, #D4B88A);
-  border-color: var(--color-brass-light, #D4B88A);
-  color: #1F1A16;
+  background-color: var(--color-brass-light, #E2C9A5);
+  border-color: var(--color-brass-light, #E2C9A5);
+  color: #0D1411;
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(184, 154, 100, 0.35);
+  box-shadow: 0 4px 16px rgba(200, 169, 126, 0.35);
 }
 
 .btn-primary:active {
@@ -255,14 +258,14 @@ p {
 .btn-secondary,
 .btn-outline {
   background-color: transparent;
-  color: var(--color-brass, #B89A64);
-  border: 1px solid var(--color-brass, #B89A64);
+  color: var(--color-brass, #C8A97E);
+  border: 1px solid var(--color-brass, #C8A97E);
 }
 
 .btn-secondary:hover,
 .btn-outline:hover {
-  background-color: var(--color-brass, #B89A64);
-  color: #1F1A16;
+  background-color: var(--color-brass, #C8A97E);
+  color: #0D1411;
   transform: translateY(-1px);
 }
 

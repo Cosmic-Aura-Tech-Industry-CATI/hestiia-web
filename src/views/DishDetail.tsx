@@ -1,18 +1,142 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
-import { DISHES, MENU_CATEGORIES } from '../content/menu'
-import { Sparkles, ArrowLeft, ShieldCheck } from 'lucide-react'
+import { DISHES, MENU_CATEGORIES, type Dish, type MenuCategory } from '../content/menu'
+import { Sparkles, ArrowLeft, ShieldCheck, Plus, Minus, ShoppingBag, Check, Star, MessageSquareQuote } from 'lucide-react'
+import { useCart } from '../context/CartContext'
+import { reviewsService } from '../services/reviews.service'
+import { menuService } from '../services/menu.service'
+import type { ReviewItem } from '../types/api'
 
 export default function DishDetail() {
   const params = useParams<{ slug?: string }>()
   const slug = Array.isArray(params?.slug) ? params.slug[0] : params?.slug
 
-  const dish = DISHES.find(d => d.slug === slug || d.id === slug)
-  const category = dish ? MENU_CATEGORIES.find(c => c.id === dish.categoryId) : null
+  const { addToCart, getItemQuantity, openCart } = useCart()
+  const [selectedQty, setSelectedQty] = useState<number>(1)
+  const [justAdded, setJustAdded] = useState<boolean>(false)
+  const [dishReviews, setDishReviews] = useState<ReviewItem[]>([])
+
+  const staticDish = DISHES.find(d => d.slug === slug || d.id === slug) || null
+  const staticCategory = staticDish ? MENU_CATEGORIES.find(c => c.id === staticDish.categoryId) || null : null
+
+  const [dish, setDish] = useState<Dish | null>(staticDish)
+  const [category, setCategory] = useState<MenuCategory | null>(staticCategory)
+  const [isLoadingDish, setIsLoadingDish] = useState<boolean>(!staticDish)
+
+  // Sync live dish details from backend so newly created or edited dishes render accurately
+  useEffect(() => {
+    let isMounted = true
+    if (!slug) return
+    Promise.all([menuService.getDishes(), menuService.getCategories()])
+      .then(([fetchedDishes, fetchedCategories]) => {
+        if (!isMounted || !Array.isArray(fetchedDishes)) return
+        const match = fetchedDishes.find(d => d.slug === slug || d.id === slug)
+        if (match) {
+          const existing = DISHES.find(
+            sd => sd.id === match.id || sd.slug === match.slug || sd.name.toLowerCase() === match.name.toLowerCase()
+          )
+          const matchedCat = (fetchedCategories || []).find(
+            c => c.name.toLowerCase() === match.category.toLowerCase() || c.slug === match.category.toLowerCase()
+          )
+          const catId = matchedCat?.slug || existing?.categoryId || match.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+          const resolvedCategory: MenuCategory | null =
+            MENU_CATEGORIES.find(c => c.id === catId) ||
+            (matchedCat
+              ? {
+                  id: matchedCat.slug || catId,
+                  name: matchedCat.name,
+                  groupId: 'fast-food',
+                  order: matchedCat.displayOrder || 1,
+                  seoIntro: matchedCat.description || '',
+                  fallbackImage: {
+                    src: '/menu/category-paneer.webp',
+                    srcSmall: '/menu/category-paneer-sm.webp',
+                    alt: `${matchedCat.name} at Hestiia Kanpur`,
+                    isIllustrative: true,
+                  },
+                }
+              : null)
+
+          setCategory(resolvedCategory)
+          setDish({
+            id: match.id,
+            slug: match.slug,
+            name: match.name,
+            suggestedName: existing?.suggestedName || null,
+            categoryId: catId,
+            price: match.price,
+            isVeg: true,
+            description: match.description || existing?.description || `Freshly prepared ${match.name} at Hestiia.`,
+            sourceDescription: existing?.sourceDescription || null,
+            portion: existing?.portion || null,
+            options: existing?.options || null,
+            spiceLevel: match.spiceLevel || existing?.spiceLevel || 1,
+            popular: Boolean(match.isSignature ?? existing?.popular),
+            tags: existing?.tags || ['pure-veg'],
+            image: match.image
+              ? {
+                  src: match.image,
+                  srcSmall: match.image,
+                  alt: `${match.name} - pure vegetarian dining at Hestiia`,
+                  isIllustrative: false,
+                }
+              : existing?.image || null,
+            seo: existing?.seo || {
+              title: `${match.name} - Pure Veg at Hestiia Kanpur`,
+              metaDescription: match.description || `${match.name} at Hestiia Restaurant Kanpur`,
+              keywords: [match.name, 'Kanpur', 'pure veg'],
+            },
+            detail: {
+              story: match.fullDescription || existing?.detail?.story || match.description,
+              ingredients:
+                match.ingredients && match.ingredients.length > 0
+                  ? match.ingredients
+                  : existing?.detail?.ingredients || ['Fresh Seasonal Ingredients'],
+              servesPeople: existing?.detail?.servesPeople || 2,
+              pairsWith: existing?.detail?.pairsWith || [],
+            },
+          })
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setIsLoadingDish(false)
+      })
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
+
+  // Fetch verified reviews for this specific dish
+  useEffect(() => {
+    let isMounted = true
+    if (dish?.name) {
+      reviewsService
+        .getDishReviews(dish.name)
+        .then((reviews) => {
+          if (isMounted && Array.isArray(reviews)) {
+            setDishReviews(reviews)
+          }
+        })
+        .catch(() => {})
+    }
+    return () => {
+      isMounted = false
+    }
+  }, [dish?.name])
+
+  if (!dish && isLoadingDish) {
+    return (
+      <div className="container" style={{ padding: '120px 0', textAlign: 'center', color: 'rgba(246, 239, 228, 0.7)' }}>
+        Loading dish details...
+      </div>
+    )
+  }
 
   if (!dish) {
     return (
@@ -32,7 +156,7 @@ export default function DishDetail() {
             style={{
               padding: '12px 24px',
               backgroundColor: 'var(--color-brass)',
-              color: '#1F1A16',
+              color: '#0D1411',
               borderRadius: '4px',
               fontWeight: 600,
               fontSize: '12px',
@@ -52,8 +176,24 @@ export default function DishDetail() {
     )
   }
 
+  const currentInCart = getItemQuantity(dish.id)
   const imageSrc = dish.image?.src || category?.fallbackImage.src
   const imageSrcSmall = dish.image?.srcSmall || category?.fallbackImage.srcSmall
+
+  const handleAddToCart = () => {
+    addToCart(
+      {
+        id: dish.id,
+        name: dish.name,
+        price: dish.price,
+        image: imageSrcSmall,
+        isVeg: true,
+      },
+      selectedQty
+    )
+    setJustAdded(true)
+    setTimeout(() => setJustAdded(false), 2200)
+  }
 
   return (
     <>
@@ -76,6 +216,7 @@ export default function DishDetail() {
             gap: '40px',
             alignItems: 'start',
             maxWidth: '960px',
+            margin: '0 auto',
           }}
         >
           {/* Dish Image */}
@@ -153,7 +294,7 @@ export default function DishDetail() {
                     gap: '4px',
                     fontSize: '11px',
                     fontWeight: 700,
-                    color: '#1F1A16',
+                    color: '#0D1411',
                     backgroundColor: 'var(--color-brass)',
                     padding: '4px 10px',
                     borderRadius: '12px',
@@ -169,45 +310,287 @@ export default function DishDetail() {
               {dish.detail?.story || dish.description}
             </p>
 
+            {/* Ingredients & Details */}
+            {dish.detail?.ingredients && dish.detail.ingredients.length > 0 && (
+              <div
+                style={{
+                  padding: '16px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(31, 26, 22, 0.6)',
+                  border: '1px solid rgba(184, 154, 100, 0.15)',
+                  fontSize: '13px',
+                }}
+              >
+                <strong style={{ color: 'var(--color-brass)', display: 'block', marginBottom: '6px' }}>
+                  Key Fresh Ingredients:
+                </strong>
+                <span style={{ color: 'rgba(246, 239, 228, 0.8)' }}>
+                  {dish.detail.ingredients.join(', ')}
+                </span>
+              </div>
+            )}
+
             {dish.detail?.pairsWith && dish.detail.pairsWith.length > 0 && (
               <div
                 style={{
-                  paddingTop: '16px',
-                  borderTop: '1px solid rgba(184, 154, 100, 0.15)',
+                  paddingTop: '8px',
                   fontSize: '13px',
                   color: 'rgba(196, 180, 154, 0.9)',
                 }}
               >
-                <strong style={{ color: 'var(--color-brass)' }}>Pairs With: </strong>
+                <strong style={{ color: 'var(--color-brass)' }}>Pairs Perfectly With: </strong>
                 <span>{dish.detail.pairsWith.join(', ')}</span>
               </div>
             )}
 
-            <div style={{ paddingTop: '16px' }}>
+            {/* Interactive Ordering Panel */}
+            <div
+              style={{
+                marginTop: '12px',
+                padding: '20px',
+                borderRadius: '12px',
+                backgroundColor: 'rgba(38, 31, 26, 0.9)',
+                border: '1px solid rgba(184, 154, 100, 0.3)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+                {/* Quantity Controls */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)' }}>Quantity:</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(200, 169, 126, 0.35)',
+                      backgroundColor: '#0E1612',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() => setSelectedQty(Math.max(1, selectedQty - 1))}
+                      style={{
+                        padding: '6px 12px',
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-brass)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span
+                      style={{
+                        padding: '0 8px',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        color: 'var(--color-text-inverse)',
+                        minWidth: '24px',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {selectedQty}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setSelectedQty(selectedQty + 1)}
+                      style={{
+                        padding: '6px 12px',
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-brass)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Subtotal Display */}
+                <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-brass-light)' }}>
+                  Total: ₹{dish.price * selectedQty}
+                </span>
+              </div>
+
+              {/* Add to Cart Button */}
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  style={{
+                    flex: 1,
+                    minWidth: '200px',
+                    padding: '14px 24px',
+                    backgroundColor: justAdded ? 'var(--color-veg)' : 'var(--color-brass)',
+                    color: justAdded ? '#FFFFFF' : '#0D1411',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    transition: 'background-color 0.25s ease, transform 0.15s ease',
+                  }}
+                >
+                  {justAdded ? (
+                    <>
+                      <Check size={16} />
+                      <span>Added to Dining Cart!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={16} />
+                      <span>Add to Order · ₹{dish.price * selectedQty}</span>
+                    </>
+                  )}
+                </button>
+
+                {currentInCart > 0 && (
+                  <button
+                    type="button"
+                    onClick={openCart}
+                    style={{
+                      padding: '14px 20px',
+                      backgroundColor: 'transparent',
+                      color: 'var(--color-brass)',
+                      border: '1px solid rgba(184, 154, 100, 0.4)',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <span>View Cart ({currentInCart})</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Back link */}
+            <div style={{ paddingTop: '8px' }}>
               <Link
                 href="/menu"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  padding: '12px 24px',
-                  backgroundColor: 'var(--color-brass)',
-                  color: '#1F1A16',
-                  borderRadius: '4px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
+                  color: 'rgba(246, 239, 228, 0.7)',
+                  fontSize: '13px',
                   textDecoration: 'none',
+                  transition: 'color 0.2s',
                 }}
               >
                 <ArrowLeft size={14} />
-                <span>Explore Full Menu</span>
+                <span>Return to 193-Dish Menu</span>
               </Link>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Verified Diner Impressions for this Dish */}
+      <section style={{ backgroundColor: '#16110E', borderTop: '1px solid rgba(184, 154, 100, 0.15)', padding: '48px 0 64px' }}>
+        <div className="container" style={{ maxWidth: '960px', margin: '0 auto', padding: '0 20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '28px' }}>
+            <div>
+              <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.15em', fontWeight: 600, color: 'var(--color-brass)', display: 'block', marginBottom: '4px' }}>
+                Culinary Social Proof
+              </span>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: 400, color: 'var(--color-text-inverse)', margin: 0 }}>
+                Guest Impressions on <em style={{ fontStyle: 'italic', color: 'var(--color-brass-light)' }}>{dish.name}</em>
+              </h3>
+            </div>
+
+            <Link
+              href="/reviews"
+              style={{
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'var(--color-brass-light)',
+                border: '1px solid rgba(184, 154, 100, 0.3)',
+                padding: '8px 16px',
+                borderRadius: '6px',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <MessageSquareQuote size={14} />
+              <span>Share Review for this Dish →</span>
+            </Link>
+          </div>
+
+          {dishReviews.length > 0 ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+              {dishReviews.map((r) => (
+                <div
+                  key={r.id}
+                  style={{
+                    padding: '22px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(38, 31, 26, 0.7)',
+                    border: '1px solid rgba(184, 154, 100, 0.2)',
+                  }}
+                >
+                  <div style={{ display: 'flex', color: 'var(--color-brass)', marginBottom: '8px' }}>
+                    {[...Array(r.rating || 5)].map((_, i) => (
+                      <Star key={i} size={14} fill="var(--color-brass)" stroke="var(--color-brass)" />
+                    ))}
+                  </div>
+                  <blockquote style={{ margin: '0 0 12px', fontSize: '14px', lineHeight: 1.6, fontStyle: 'italic', color: 'rgba(246, 239, 228, 0.9)' }}>
+                    “{r.comment}”
+                  </blockquote>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'rgba(246, 239, 228, 0.6)' }}>
+                    <span style={{ fontWeight: 600, color: '#F6EFE4' }}>{r.customerName}</span>
+                    <span>{new Date(r.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '24px', borderRadius: '10px', backgroundColor: 'rgba(38, 31, 26, 0.4)', border: '1px dashed rgba(184, 154, 100, 0.25)', textAlign: 'center' }}>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)' }}>
+                Have you tasted our handcrafted {dish.name}? Share your review to help fellow vegetarian food lovers.
+              </p>
+              <Link
+                href="/reviews"
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-brass)',
+                  color: '#16110E',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  display: 'inline-block',
+                }}
+              >
+                Write First Review for this Dish
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
 
       <PageClosingCta
         title={`Savor our ${dish.name} at`}
