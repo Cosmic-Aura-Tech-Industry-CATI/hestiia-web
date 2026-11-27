@@ -396,3 +396,110 @@ export interface PublicSectionsApiResponse {
   sections: any[];
   message?: string;
 }
+
+export type CartFulfillmentType = 'delivery' | 'dine-in' | 'pickup';
+
+export interface ServerCartItem {
+  dishId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  total: number;
+  image?: string;
+  notes?: string;
+  addedAt?: string;
+}
+
+export interface ServerCart {
+  id?: string;
+  guestId: string;
+  fulfillmentType: CartFulfillmentType;
+  items: ServerCartItem[];
+  subtotal: number;
+  taxAmount: number;
+  deliveryCharge: number;
+  discountAmount: number;
+  grandTotal: number;
+  appliedCoupon?: string;
+}
+
+export interface CartApiResponse {
+  success: boolean;
+  message?: string;
+  cart: ServerCart;
+}
+
+export type ContactSubject =
+  | 'general'
+  | 'feedback'
+  | 'complaint'
+  | 'catering'
+  | 'events'
+  | 'partnership'
+  | 'careers'
+  | 'other';
+
+export interface CreateContactInquiryDto {
+  name: string;
+  email: string;
+  phone?: string;
+  subject: ContactSubject | string;
+  message: string;
+}
+
+export interface ContactInquiryResponse {
+  id: string;
+  _id?: string;
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  status: string;
+  createdAt?: string;
+}
+
+export type DeliveryTrackingStatus =
+  | 'unassigned'
+  | 'assigned'
+  | 'picked_up'
+  | 'on_the_way'
+  | 'delivered'
+  | 'failed'
+  | 'cancelled';
+
+export interface DeliveryZone {
+  id: string;
+  name: string;
+  pincodes: string[];
+  minOrderValue: number;
+  deliveryFee: number;
+  estimatedMinutes: number;
+  isActive: boolean;
+}
+
+export interface ServiceabilityCheckResult {
+  success?: boolean;
+  serviceable: boolean;
+  pincode: string;
+  zoneName?: string;
+  deliveryFee: number;
+  minOrderValue: number;
+  estimatedMinutes: number;
+  message?: string;
+}
+
+export interface DeliveryTracking {
+  id?: string;
+  _id?: string;
+  orderNumber: string;
+  riderName: string;
+  riderPhone: string;
+  vehicleNumber?: string;
+  trackingStatus: DeliveryTrackingStatus;
+  destinationAddress: string;
+  estimatedArrival?: string;
+  deliveredAt?: string;
+  deliveryNotes?: string;
+  otp?: string;
+}

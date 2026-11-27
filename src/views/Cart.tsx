@@ -14,6 +14,10 @@ import type { Offer } from '../types/api'
 export default function Cart() {
   const {
     items,
+    fulfillmentType,
+    setFulfillmentType,
+    cartError,
+    clearCartError,
     updateQuantity,
     clearCart,
     subtotal,
@@ -454,6 +458,63 @@ export default function Cart() {
                     </div>
                   )}
                 </form>
+
+                {/* Cart Error Banner (e.g. Sold Out Dish) */}
+                {cartError && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '10px 14px',
+                      marginBottom: '16px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                      border: '1px solid rgba(239, 68, 68, 0.35)',
+                      color: '#F87171',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span>{cartError}</span>
+                    <button
+                      type="button"
+                      onClick={clearCartError}
+                      style={{ background: 'none', border: 'none', color: '#F87171', cursor: 'pointer', fontWeight: 700 }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
+                {/* Order Service Type Selector */}
+                <div style={{ marginBottom: '16px', paddingTop: '14px', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
+                  <span style={{ display: 'block', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(246, 239, 228, 0.65)', marginBottom: '8px', fontWeight: 600 }}>
+                    Order Service Type
+                  </span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                    {(['delivery', 'pickup', 'dine-in'] as const).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setFulfillmentType(type)}
+                        style={{
+                          padding: '8px 6px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          textTransform: 'uppercase',
+                          cursor: 'pointer',
+                          border: fulfillmentType === type ? '1px solid var(--color-brass)' : '1px solid rgba(184, 154, 100, 0.2)',
+                          backgroundColor: fulfillmentType === type ? 'var(--color-brass)' : 'rgba(18, 14, 12, 0.7)',
+                          color: fulfillmentType === type ? '#16110E' : 'rgba(246, 239, 228, 0.8)',
+                        }}
+                      >
+                        {type === 'delivery' ? 'Delivery' : type === 'pickup' ? 'Pickup' : 'Dine-In'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 {/* Line Items */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px', borderTop: '1px solid rgba(184, 154, 100, 0.15)', paddingTop: '16px', marginBottom: '20px' }}>

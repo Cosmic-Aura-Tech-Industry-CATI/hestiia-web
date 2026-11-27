@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Sparkles } from 'lucide-react'
-import { POPULAR_DISHES, MENU_CATEGORIES, DISHES as STATIC_DISHES, type Dish } from '../../content/menu'
-import { menuService } from '../../services/menu.service'
+import { type Dish, type MenuCategory } from '../../types/menu'
+import { menuService, toViewCategory, toViewDish } from '../../services/menu.service'
 import ShinyText from '../reactbits/ShinyText'
 import Magnet from '../reactbits/Magnet'
 import ClickSpark from '../reactbits/ClickSpark'
@@ -23,47 +23,21 @@ export default function SignatureDishes() {
 
   const [isMobile, setIsMobile] = useState<boolean>(false)
   const [activeMobileIndex, setActiveMobileIndex] = useState<number>(0)
-  const [featuredDishes, setFeaturedDishes] = useState<Dish[]>(POPULAR_DISHES.slice(0, 6))
+  const [featuredDishes, setFeaturedDishes] = useState<Dish[]>([])
+  const [categories, setCategories] = useState<MenuCategory[]>([])
 
   useEffect(() => {
     let isMounted = true
-    menuService
-      .getDishes()
-      .then((fetched) => {
-        if (!isMounted || !Array.isArray(fetched) || fetched.length === 0) return
-        const sigs = fetched.filter(d => d.available !== false && d.isVeg !== false && d.isSignature)
-        const pool = sigs.length > 0 ? sigs : fetched.filter(d => d.available !== false && d.isVeg !== false)
+    Promise.all([menuService.getDishes(), menuService.getCategories()])
+      .then(([fetchedDishes, fetchedCategories]) => {
+        if (!isMounted || !Array.isArray(fetchedDishes) || fetchedDishes.length === 0) return
+        if (Array.isArray(fetchedCategories)) {
+          setCategories(fetchedCategories.map((c, idx) => toViewCategory(c, idx)))
+        }
+        const sigs = fetchedDishes.filter(d => d.available !== false && d.isVeg !== false && d.isSignature)
+        const pool = sigs.length > 0 ? sigs : fetchedDishes.filter(d => d.available !== false && d.isVeg !== false)
         if (pool.length === 0) return
-        const mapped: Dish[] = pool.slice(0, 6).map((d) => {
-          const existing = STATIC_DISHES.find(sd => sd.slug === d.slug || sd.id === d.id)
-          return {
-            id: d.id,
-            slug: d.slug,
-            name: d.name,
-            suggestedName: existing?.suggestedName || null,
-            categoryId: existing?.categoryId || d.category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            price: d.price,
-            isVeg: true,
-            description: d.description || existing?.description || '',
-            sourceDescription: existing?.sourceDescription || null,
-            portion: existing?.portion || null,
-            options: existing?.options || null,
-            spiceLevel: d.spiceLevel || existing?.spiceLevel || 1,
-            popular: true,
-            tags: existing?.tags || ['pure-veg'],
-            image: d.image
-              ? { src: d.image, srcSmall: d.image, alt: d.name, isIllustrative: false }
-              : existing?.image || null,
-            seo: existing?.seo || { title: d.name, metaDescription: d.description, keywords: [d.name] },
-            detail: existing?.detail || {
-              story: d.fullDescription || d.description,
-              ingredients: d.ingredients || [],
-              servesPeople: 2,
-              pairsWith: [],
-            },
-          }
-        })
-        setFeaturedDishes(mapped)
+        setFeaturedDishes(pool.slice(0, 6).map(d => toViewDish(d, fetchedCategories)))
       })
       .catch(() => {})
     return () => {
@@ -271,7 +245,7 @@ export default function SignatureDishes() {
         >
           <div ref={trackRef} className="signature-dishes__track">
             {featuredDishes.map((dish, idx) => {
-              const category = MENU_CATEGORIES.find(c => c.id === dish.categoryId)
+              const category = categories.find(c => c.id === dish.categoryId)
               const imgSrc = dish.image?.srcSmall || category?.fallbackImage.srcSmall || ''
               const imgAlt = dish.image?.alt || `${dish.name} — Pure Vegetarian Dining at Hestiia`
 

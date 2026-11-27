@@ -1,12 +1,14 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import type { ApiFoodItem, Offer } from '../types/api';
+import type { ApiFoodItem, Offer, CartFulfillmentType, ServerCart } from '../types/api';
 import { offersService } from '../services/offers.service';
+import { cartService } from '../services/cart.service';
 
 export interface CartItem {
   id: string; // Unique cart line item ID
   dishId: string;
+  serverDishId?: string; // MongoDB ObjectId if resolved by backend
   name: string;
   price: number;
   quantity: number;
@@ -18,21 +20,32 @@ export interface CartItem {
 export interface CartContextType {
   items: CartItem[];
   isHydrated: boolean;
-  addToCart: (dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean }, quantity?: number, notes?: string) => void;
+  isSyncing: boolean;
+  cartError: string | null;
+  clearCartError: () => void;
+  fulfillmentType: CartFulfillmentType;
+  setFulfillmentType: (type: CartFulfillmentType) => void;
+  addToCart: (
+    dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean },
+    quantity?: number,
+    notes?: string
+  ) => void;
   removeFromCart: (dishId: string) => void;
   updateQuantity: (dishId: string, quantity: number) => void;
   clearCart: () => void;
   isCartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  toggleCart: () => void;
   subtotal: number;
   taxAmount: number;
   deliveryCharge: number;
   discountAmount: number;
   promoCode: string;
   appliedOffer?: Offer | null;
-  applyPromoCode: (code: string, fulfillmentType?: string) => Promise<{ success: boolean; message: string; discountAmount?: number }>;
+  applyPromoCode: (
+    code: string,
+    customFulfillmentType?: CartFulfillmentType
+  ) => Promise<{ success: boolean; message: string; discountAmount?: number }>;
   removePromoCode: () => void;
   grandTotal: number;
   totalItemCount: number;
@@ -46,7 +59,10 @@ const TAX_PERCENT = 5; // 5% GST on Restaurant Dining/Takeaway
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [fulfillmentType, setFulfillmentTypeState] = useState<CartFulfillmentType>('delivery');
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
   const hasHydratedRef = useRef(false);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -54,16 +70,64 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [appliedOffer, setAppliedOffer] = useState<Offer | null>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
 
+  const clearCartError = useCallback(() => setCartError(null), []);
+
+  /**
+   * Reconciles server cart state while preserving local dishId slugs for MenuPreview UI match.
+   */
+  const syncFromServerCart = useCallback((serverCart: ServerCart) => {
+    if (!serverCart || !Array.isArray(serverCart.items)) return;
+
+    setItems((prevLocal) =>
+      serverCart.items.map((si) => {
+        const localMatch = prevLocal.find(
+          (li) => li.dishId === si.dishId || li.serverDishId === si.dishId || li.name.toLowerCase() === si.name.toLowerCase()
+        );
+        return {
+          id: localMatch?.id || `srv-${si.dishId}`,
+          dishId: localMatch?.dishId || si.dishId,
+          serverDishId: si.dishId,
+          name: si.name,
+          price: si.price,
+          quantity: si.quantity,
+          image: si.image || localMatch?.image,
+          isVeg: localMatch ? localMatch.isVeg : true,
+          notes: si.notes ?? localMatch?.notes,
+        };
+      })
+    );
+
+    if (serverCart.fulfillmentType) {
+      setFulfillmentTypeState(serverCart.fulfillmentType);
+    }
+    if (serverCart.appliedCoupon) {
+      setPromoCode(serverCart.appliedCoupon);
+    }
+    if (typeof serverCart.discountAmount === 'number' && serverCart.discountAmount > 0) {
+      setDiscountAmount(serverCart.discountAmount);
+    }
+  }, []);
+
+  // 1. Instant Local Hydration + Background Server Cart Sync
   useEffect(() => {
+    let localItems: CartItem[] = [];
+    let localFulfillment: CartFulfillmentType = 'delivery';
+
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
+          localItems = parsed;
           setItems(parsed);
         } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
+          localItems = parsed.items;
           setItems(parsed.items);
           if (parsed.promoCode) setPromoCode(parsed.promoCode);
+          if (parsed.fulfillmentType && ['delivery', 'dine-in', 'pickup'].includes(parsed.fulfillmentType)) {
+            localFulfillment = parsed.fulfillmentType;
+            setFulfillmentTypeState(parsed.fulfillmentType);
+          }
         }
       }
     } catch {
@@ -72,8 +136,40 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       hasHydratedRef.current = true;
       setIsHydrated(true);
     }
-  }, []);
 
+    // Background sync with backend /api/cart
+    let isMounted = true;
+    (async () => {
+      try {
+        const serverCart = await cartService.getCart();
+        if (!isMounted || !serverCart) return;
+
+        if (serverCart.items.length > 0) {
+          syncFromServerCart(serverCart);
+        } else if (localItems.length > 0) {
+          // Push offline/local items to initialize server cart
+          for (const li of localItems) {
+            await cartService.addItem(li.serverDishId || li.dishId, li.quantity, li.notes);
+          }
+          if (localFulfillment !== 'delivery') {
+            await cartService.updateFulfillment(localFulfillment);
+          }
+          const refreshed = await cartService.getCart();
+          if (isMounted && refreshed && refreshed.items.length > 0) {
+            syncFromServerCart(refreshed);
+          }
+        }
+      } catch {
+        // Fallback silently to local cart if backend unavailable
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [syncFromServerCart]);
+
+  // 2. Persist state to localStorage on changes
   useEffect(() => {
     if (!hasHydratedRef.current) return;
     try {
@@ -82,18 +178,28 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         JSON.stringify({
           items,
           promoCode,
+          fulfillmentType,
         })
       );
     } catch {
       // Storage unavailable or quota exceeded
     }
-  }, [items, promoCode]);
+  }, [items, promoCode, fulfillmentType]);
 
+  // 3. Optimistic Add to Cart + Live Server Validation
   const addToCart = useCallback(
-    (dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean }, quantity = 1, notes?: string) => {
+    (
+      dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean },
+      quantity = 1,
+      notes?: string
+    ) => {
+      setCartError(null);
+      let resolvedServerDishId: string | undefined;
+
       setItems((prev) => {
-        const existingIndex = prev.findIndex((item) => item.dishId === dish.id);
+        const existingIndex = prev.findIndex((item) => item.dishId === dish.id || item.name.toLowerCase() === dish.name.toLowerCase());
         if (existingIndex > -1) {
+          resolvedServerDishId = prev[existingIndex].serverDishId;
           const updated = [...prev];
           updated[existingIndex] = {
             ...updated[existingIndex],
@@ -103,7 +209,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return updated;
         }
 
-        const dishImage = typeof dish.image === 'string' ? dish.image : (dish.image as any)?.srcSmall || (dish.image as any)?.src || '';
+        const dishImage =
+          typeof dish.image === 'string'
+            ? dish.image
+            : (dish.image as any)?.srcSmall || (dish.image as any)?.src || '';
 
         const newItem: CartItem = {
           id: `item-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -117,39 +226,110 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
         return [...prev, newItem];
       });
+
+      // Background sync with backend /api/cart/items
+      setIsSyncing(true);
+      cartService
+        .addItem(resolvedServerDishId || dish.id, quantity, notes)
+        .then((res) => {
+          if (res.success && res.cart) {
+            syncFromServerCart(res.cart);
+          } else if (!res.success && res.message) {
+            const msgLower = res.message.toLowerCase();
+            if (msgLower.includes('sold out') || msgLower.includes('unavailable')) {
+              setCartError(res.message);
+              // Rollback optimistic addition for sold-out dish
+              setItems((prev) => prev.filter((item) => item.dishId !== dish.id));
+            }
+          }
+        })
+        .finally(() => setIsSyncing(false));
     },
-    []
+    [syncFromServerCart]
   );
 
-  const removeFromCart = useCallback((dishId: string) => {
-    setItems((prev) => prev.filter((item) => item.dishId !== dishId));
-  }, []);
+  // 4. Optimistic Remove Item + Server Sync
+  const removeFromCart = useCallback(
+    (dishId: string) => {
+      setCartError(null);
+      let targetServerId = dishId;
 
-  const updateQuantity = useCallback((dishId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setItems((prev) => prev.filter((item) => item.dishId !== dishId));
-      return;
-    }
-    setItems((prev) =>
-      prev.map((item) => (item.dishId === dishId ? { ...item, quantity } : item))
-    );
-  }, []);
+      setItems((prev) => {
+        const found = prev.find((i) => i.dishId === dishId || i.serverDishId === dishId);
+        if (found?.serverDishId) targetServerId = found.serverDishId;
+        return prev.filter((item) => item.dishId !== dishId && item.serverDishId !== dishId);
+      });
 
+      cartService.removeItem(targetServerId).then((res) => {
+        if (res.success && res.cart) {
+          syncFromServerCart(res.cart);
+        }
+      });
+    },
+    [syncFromServerCart]
+  );
+
+  // 5. Optimistic Update Quantity + Server Sync
+  const updateQuantity = useCallback(
+    (dishId: string, quantity: number) => {
+      setCartError(null);
+      let targetServerId = dishId;
+
+      if (quantity <= 0) {
+        removeFromCart(dishId);
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((item) => {
+          if (item.dishId === dishId || item.serverDishId === dishId) {
+            if (item.serverDishId) targetServerId = item.serverDishId;
+            return { ...item, quantity };
+          }
+          return item;
+        })
+      );
+
+      cartService.updateItem(targetServerId, { quantity }).then((res) => {
+        if (res.success && res.cart) {
+          syncFromServerCart(res.cart);
+        }
+      });
+    },
+    [removeFromCart, syncFromServerCart]
+  );
+
+  // 6. Clear Cart
   const clearCart = useCallback(() => {
     setItems([]);
     setPromoCode('');
     setAppliedOffer(null);
     setDiscountAmount(0);
+    setCartError(null);
     try {
       localStorage.removeItem(CART_STORAGE_KEY);
     } catch {
       // Ignore
     }
+    cartService.clearCart().catch(() => {});
   }, []);
+
+  // 7. Update Fulfillment Type ('delivery' | 'dine-in' | 'pickup')
+  const setFulfillmentType = useCallback(
+    (type: CartFulfillmentType) => {
+      setFulfillmentTypeState(type);
+      cartService.updateFulfillment(type).then((res) => {
+        if (res.success && res.cart) {
+          syncFromServerCart(res.cart);
+        }
+      });
+    },
+    [syncFromServerCart]
+  );
 
   const getItemQuantity = useCallback(
     (dishId: string) => {
-      const found = items.find((item) => item.dishId === dishId);
+      const found = items.find((item) => item.dishId === dishId || item.serverDishId === dishId);
       return found ? found.quantity : 0;
     },
     [items]
@@ -162,7 +342,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Re-calculate dynamic discount when subtotal or applied offer changes
   useEffect(() => {
     if (!promoCode || !appliedOffer) {
-      setDiscountAmount(0);
+      if (!promoCode) setDiscountAmount(0);
       return;
     }
 
@@ -171,7 +351,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // Auto-revoke coupon if order subtotal falls below minimum requirement
     if (appliedOffer.minOrderValue && subtotal < appliedOffer.minOrderValue) {
       setPromoCode('');
       setAppliedOffer(null);
@@ -194,20 +373,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isFreeDeliveryCoupon = appliedOffer?.discountType === 'free_shipping';
 
-  const taxableAmount = Math.max(
-    0,
-    subtotal - (isFreeDeliveryCoupon ? 0 : discountAmount)
-  );
+  const taxableAmount = Math.max(0, subtotal - (isFreeDeliveryCoupon ? 0 : discountAmount));
 
   const taxAmount = useMemo(() => {
     return Math.round((taxableAmount * TAX_PERCENT) / 100);
   }, [taxableAmount]);
 
+  // Delivery charge applies STRICTLY to Home Delivery; Takeaway & Dine-in are always FREE (₹0)
   const deliveryCharge = useMemo(() => {
     if (subtotal === 0) return 0;
+    if (fulfillmentType !== 'delivery') return 0;
     if (isFreeDeliveryCoupon) return 0;
-    return subtotal >= 499 ? 0 : 40; // Free delivery above Rs. 499 or with FREESHIP coupon
-  }, [subtotal, isFreeDeliveryCoupon]);
+    return subtotal >= 499 ? 0 : 40;
+  }, [subtotal, fulfillmentType, isFreeDeliveryCoupon]);
 
   const grandTotal = useMemo(() => {
     if (subtotal === 0) return 0;
@@ -218,8 +396,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return items.reduce((acc, item) => acc + item.quantity, 0);
   }, [items]);
 
+  // 8. Apply Promo Code (Server Cart Endpoint + Offers Fallback)
   const applyPromoCode = useCallback(
-    async (code: string, fulfillmentType = 'delivery') => {
+    async (code: string, customFulfillmentType?: CartFulfillmentType) => {
       const clean = code.trim().toUpperCase();
       if (!clean) {
         return { success: false, message: 'Please enter a coupon code.' };
@@ -229,11 +408,29 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, message: 'Your cart is empty. Please add items before applying a coupon.' };
       }
 
+      const activeFulfillment = customFulfillmentType || fulfillmentType;
+
+      // Try backend /api/cart/coupon first
+      try {
+        const cartRes = await cartService.applyCoupon(clean);
+        if (cartRes.success && cartRes.cart) {
+          syncFromServerCart(cartRes.cart);
+          return {
+            success: true,
+            message: cartRes.message || `Coupon '${clean}' applied successfully!`,
+            discountAmount: cartRes.discountAmount,
+          };
+        }
+      } catch {
+        // Proceed to offersService fallback
+      }
+
+      // Fallback validation via offersService
       try {
         const result = await offersService.validateCoupon({
           code: clean,
           subtotal,
-          fulfillmentType,
+          fulfillmentType: activeFulfillment,
         });
 
         if (result.valid) {
@@ -274,7 +471,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
     },
-    [subtotal]
+    [subtotal, fulfillmentType, syncFromServerCart]
   );
 
   const removePromoCode = useCallback(() => {
@@ -288,6 +485,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         items,
         isHydrated,
+        isSyncing,
+        cartError,
+        clearCartError,
+        fulfillmentType,
+        setFulfillmentType,
         addToCart,
         removeFromCart,
         updateQuantity,
@@ -295,7 +497,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isCartOpen,
         openCart: () => setIsCartOpen(true),
         closeCart: () => setIsCartOpen(false),
-        toggleCart: () => setIsCartOpen((prev) => !prev),
         subtotal,
         taxAmount,
         deliveryCharge,

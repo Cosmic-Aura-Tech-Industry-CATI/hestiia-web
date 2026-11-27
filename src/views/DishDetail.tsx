@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
-import { DISHES, MENU_CATEGORIES, type Dish, type MenuCategory } from '../content/menu'
+import { type Dish, type MenuCategory } from '../types/menu'
 import { Sparkles, ArrowLeft, ShieldCheck, Plus, Minus, ShoppingBag, Check, Star, MessageSquareQuote } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { reviewsService } from '../services/reviews.service'
@@ -21,92 +21,30 @@ export default function DishDetail() {
   const [justAdded, setJustAdded] = useState<boolean>(false)
   const [dishReviews, setDishReviews] = useState<ReviewItem[]>([])
 
-  const staticDish = DISHES.find(d => d.slug === slug || d.id === slug) || null
-  const staticCategory = staticDish ? MENU_CATEGORIES.find(c => c.id === staticDish.categoryId) || null : null
+  const [dish, setDish] = useState<Dish | null>(null)
+  const [category, setCategory] = useState<MenuCategory | null>(null)
+  const [isLoadingDish, setIsLoadingDish] = useState<boolean>(true)
 
-  const [dish, setDish] = useState<Dish | null>(staticDish)
-  const [category, setCategory] = useState<MenuCategory | null>(staticCategory)
-  const [isLoadingDish, setIsLoadingDish] = useState<boolean>(!staticDish)
-
-  // Sync live dish details from backend so newly created or edited dishes render accurately
+  // Fetch live dish details from backend so newly created or edited dishes render accurately
   useEffect(() => {
     let isMounted = true
-    if (!slug) return
-    Promise.all([menuService.getDishes(), menuService.getCategories()])
-      .then(([fetchedDishes, fetchedCategories]) => {
-        if (!isMounted || !Array.isArray(fetchedDishes)) return
-        const match = fetchedDishes.find(d => d.slug === slug || d.id === slug)
-        if (match) {
-          const existing = DISHES.find(
-            sd => sd.id === match.id || sd.slug === match.slug || sd.name.toLowerCase() === match.name.toLowerCase()
-          )
-          const matchedCat = (fetchedCategories || []).find(
-            c => c.name.toLowerCase() === match.category.toLowerCase() || c.slug === match.category.toLowerCase()
-          )
-          const catId = matchedCat?.slug || existing?.categoryId || match.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-          const resolvedCategory: MenuCategory | null =
-            MENU_CATEGORIES.find(c => c.id === catId) ||
-            (matchedCat
-              ? {
-                  id: matchedCat.slug || catId,
-                  name: matchedCat.name,
-                  groupId: 'fast-food',
-                  order: matchedCat.displayOrder || 1,
-                  seoIntro: matchedCat.description || '',
-                  fallbackImage: {
-                    src: '/menu/category-paneer.webp',
-                    srcSmall: '/menu/category-paneer-sm.webp',
-                    alt: `${matchedCat.name} at Hestiia Kanpur`,
-                    isIllustrative: true,
-                  },
-                }
-              : null)
+    if (!slug) {
+      setIsLoadingDish(false)
+      return
+    }
 
-          setCategory(resolvedCategory)
-          setDish({
-            id: match.id,
-            slug: match.slug,
-            name: match.name,
-            suggestedName: existing?.suggestedName || null,
-            categoryId: catId,
-            price: match.price,
-            isVeg: true,
-            description: match.description || existing?.description || `Freshly prepared ${match.name} at Hestiia.`,
-            sourceDescription: existing?.sourceDescription || null,
-            portion: existing?.portion || null,
-            options: existing?.options || null,
-            spiceLevel: match.spiceLevel || existing?.spiceLevel || 1,
-            popular: Boolean(match.isSignature ?? existing?.popular),
-            tags: existing?.tags || ['pure-veg'],
-            image: match.image
-              ? {
-                  src: match.image,
-                  srcSmall: match.image,
-                  alt: `${match.name} - pure vegetarian dining at Hestiia`,
-                  isIllustrative: false,
-                }
-              : existing?.image || null,
-            seo: existing?.seo || {
-              title: `${match.name} - Pure Veg at Hestiia Kanpur`,
-              metaDescription: match.description || `${match.name} at Hestiia Restaurant Kanpur`,
-              keywords: [match.name, 'Kanpur', 'pure veg'],
-            },
-            detail: {
-              story: match.fullDescription || existing?.detail?.story || match.description,
-              ingredients:
-                match.ingredients && match.ingredients.length > 0
-                  ? match.ingredients
-                  : existing?.detail?.ingredients || ['Fresh Seasonal Ingredients'],
-              servesPeople: existing?.detail?.servesPeople || 2,
-              pairsWith: existing?.detail?.pairsWith || [],
-            },
-          })
-        }
+    menuService
+      .getDishBySlug(slug)
+      .then(({ dish: resolvedDish, category: resolvedCat }) => {
+        if (!isMounted) return
+        setDish(resolvedDish)
+        setCategory(resolvedCat)
       })
       .catch(() => {})
       .finally(() => {
         if (isMounted) setIsLoadingDish(false)
       })
+
     return () => {
       isMounted = false
     }
@@ -144,12 +82,12 @@ export default function DishDetail() {
         <PageHero
           title="Dish"
           accentWord="Not Found"
-          intro="The requested culinary creation is not currently listed in our authentic 193-dish menu."
+          intro="The requested culinary creation is not currently listed in our pure vegetarian menu."
           currentPage="Dish Not Found"
         />
         <div className="container" style={{ padding: '64px 0 100px', textAlign: 'center' }}>
           <p style={{ color: 'rgba(246, 239, 228, 0.7)', marginBottom: '24px' }}>
-            Browse all 193 pure vegetarian dishes arranged across 21 culinary disciplines.
+            Explore all pure vegetarian dishes crafted fresh daily across our culinary disciplines.
           </p>
           <Link
             href="/menu"
@@ -500,7 +438,7 @@ export default function DishDetail() {
                 }}
               >
                 <ArrowLeft size={14} />
-                <span>Return to 193-Dish Menu</span>
+                <span>Return to Full Menu</span>
               </Link>
             </div>
           </div>

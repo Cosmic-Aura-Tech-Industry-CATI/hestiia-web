@@ -10,6 +10,9 @@ import { useRestaurant } from '../../context/RestaurantContext';
 export const CartDrawer: React.FC = () => {
   const {
     items,
+    fulfillmentType,
+    cartError,
+    clearCartError,
     isCartOpen,
     closeCart,
     updateQuantity,
@@ -311,6 +314,33 @@ export const CartDrawer: React.FC = () => {
                   borderTop: '1px solid rgba(184, 154, 100, 0.2)',
                 }}
               >
+                {cartError && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '8px 12px',
+                      marginBottom: '10px',
+                      borderRadius: '6px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.35)',
+                      color: '#F87171',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span>{cartError}</span>
+                    <button
+                      type="button"
+                      onClick={clearCartError}
+                      style={{ background: 'none', border: 'none', color: '#F87171', cursor: 'pointer', fontWeight: 700 }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px', fontSize: '13px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                     <span>Subtotal</span>
@@ -330,8 +360,15 @@ export const CartDrawer: React.FC = () => {
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
-                    <span>Delivery Charge</span>
-                    <span>{deliveryCharge === 0 ? 'FREE' : `₹${deliveryCharge}`}</span>
+                    <span>
+                      Delivery Charge{' '}
+                      {fulfillmentType !== 'delivery' && (
+                        <small style={{ color: 'var(--color-brass)' }}>
+                          ({fulfillmentType === 'pickup' ? 'Pickup' : 'Dine-In'})
+                        </small>
+                      )}
+                    </span>
+                    <span>{deliveryCharge === 0 ? <strong style={{ color: '#4ADE80' }}>FREE</strong> : `₹${deliveryCharge}`}</span>
                   </div>
 
                   <div

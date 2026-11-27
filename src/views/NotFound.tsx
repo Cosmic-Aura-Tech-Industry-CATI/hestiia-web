@@ -60,7 +60,7 @@ export default function NotFound() {
               }}
             >
               <Compass size={15} color="var(--color-brass)" />
-              <span>Explore 193 Dishes</span>
+              <span>Explore Our Menu</span>
             </Link>
           </div>
         </div>

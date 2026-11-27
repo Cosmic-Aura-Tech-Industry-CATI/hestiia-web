@@ -22,17 +22,30 @@ import { RESTAURANT } from '../content/restaurant'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
-import type { CreateBookingDto, BookingConfirmationDetails, CreatePartyInquiryDto, PartyInquiryResponse } from '../types/api'
+import { contactService } from '../services/contact.service'
+import type {
+  CreateBookingDto,
+  BookingConfirmationDetails,
+  CreatePartyInquiryDto,
+  PartyInquiryResponse,
+  CreateContactInquiryDto,
+  ContactInquiryResponse,
+  ContactSubject,
+} from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
 export default function Contact() {
   const searchParams = useSearchParams()
-  const initialMode = searchParams.get('type') === 'party' ? 'party' : 'table'
-  const [bookingMode, setBookingMode] = useState<'table' | 'party'>(initialMode)
+  const typeParam = searchParams.get('type')
+  const initialMode: 'table' | 'party' | 'message' =
+    typeParam === 'party' ? 'party' : typeParam === 'message' ? 'message' : 'table'
+  const [bookingMode, setBookingMode] = useState<'table' | 'party' | 'message'>(initialMode)
 
   useEffect(() => {
     if (searchParams.get('type') === 'party' || window.location.hash === '#party-form') {
       setBookingMode('party')
+    } else if (searchParams.get('type') === 'message' || window.location.hash === '#contact-form') {
+      setBookingMode('message')
     }
   }, [searchParams])
 
@@ -68,6 +81,42 @@ export default function Contact() {
   const [isPartySubmitting, setIsPartySubmitting] = useState(false)
   const [submittedPartyInquiry, setSubmittedPartyInquiry] = useState<PartyInquiryResponse | null>(null)
   const [partyErrorMsg, setPartyErrorMsg] = useState<string | null>(null)
+
+  // 3. General Contact Message State
+  const [contactFormData, setContactFormData] = useState<CreateContactInquiryDto>({
+    name: '',
+    email: '',
+    phone: '',
+    subject: 'general',
+    message: '',
+  })
+  const [isContactSubmitting, setIsContactSubmitting] = useState(false)
+  const [submittedContactInquiry, setSubmittedContactInquiry] = useState<ContactInquiryResponse | null>(null)
+  const [contactErrorMsg, setContactErrorMsg] = useState<string | null>(null)
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setContactErrorMsg(null)
+
+    if (!contactFormData.name.trim() || !contactFormData.email.trim() || !contactFormData.message.trim()) {
+      setContactErrorMsg('Please enter your name, email address, and message.')
+      return
+    }
+
+    try {
+      setIsContactSubmitting(true)
+      const res = await contactService.submitInquiry(contactFormData)
+      if (res.success && res.inquiry) {
+        setSubmittedContactInquiry(res.inquiry)
+      } else {
+        setContactErrorMsg(res.message || 'Unable to send message. Please try again.')
+      }
+    } catch (err: any) {
+      setContactErrorMsg(err.message || 'Network error occurred. Please call our restaurant desk directly.')
+    } finally {
+      setIsContactSubmitting(false)
+    }
+  }
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -185,12 +234,12 @@ export default function Contact() {
                 boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4)',
               }}
             >
-              {/* Segmented Switcher: Table Reservation vs Party & Banquets */}
+              {/* Segmented Switcher: Table Reservation vs Party & Banquets vs Send a Message */}
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '8px',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: '6px',
                   backgroundColor: 'rgba(255, 255, 255, 0.04)',
                   padding: '6px',
                   borderRadius: '12px',
@@ -202,17 +251,17 @@ export default function Contact() {
                   type="button"
                   onClick={() => setBookingMode('table')}
                   style={{
-                    padding: '12px 14px',
+                    padding: '10px 8px',
                     borderRadius: '8px',
                     border: 'none',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '8px',
-                    fontSize: '13px',
+                    gap: '6px',
+                    fontSize: '12px',
                     fontWeight: bookingMode === 'table' ? 700 : 500,
-                    letterSpacing: '0.03em',
+                    letterSpacing: '0.02em',
                     transition: 'all 0.25s ease',
                     background:
                       bookingMode === 'table'
@@ -223,25 +272,25 @@ export default function Contact() {
                       bookingMode === 'table' ? '0 4px 14px rgba(184, 154, 100, 0.3)' : 'none',
                   }}
                 >
-                  <UtensilsCrossed size={16} />
-                  <span>Table Dining (1–8)</span>
+                  <UtensilsCrossed size={15} />
+                  <span>Table (1–8)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setBookingMode('party')}
                   style={{
-                    padding: '12px 14px',
+                    padding: '10px 8px',
                     borderRadius: '8px',
                     border: 'none',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '8px',
-                    fontSize: '13px',
+                    gap: '6px',
+                    fontSize: '12px',
                     fontWeight: bookingMode === 'party' ? 700 : 500,
-                    letterSpacing: '0.03em',
+                    letterSpacing: '0.02em',
                     transition: 'all 0.25s ease',
                     background:
                       bookingMode === 'party'
@@ -252,8 +301,37 @@ export default function Contact() {
                       bookingMode === 'party' ? '0 4px 14px rgba(184, 154, 100, 0.3)' : 'none',
                   }}
                 >
-                  <PartyPopper size={16} />
-                  <span>Parties & Banquets (10–200+)</span>
+                  <PartyPopper size={15} />
+                  <span>Parties</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setBookingMode('message')}
+                  style={{
+                    padding: '10px 8px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    fontSize: '12px',
+                    fontWeight: bookingMode === 'message' ? 700 : 500,
+                    letterSpacing: '0.02em',
+                    transition: 'all 0.25s ease',
+                    background:
+                      bookingMode === 'message'
+                        ? 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))'
+                        : 'transparent',
+                    color: bookingMode === 'message' ? '#16110E' : 'rgba(246, 239, 228, 0.75)',
+                    boxShadow:
+                      bookingMode === 'message' ? '0 4px 14px rgba(184, 154, 100, 0.3)' : 'none',
+                  }}
+                >
+                  <MessageSquare size={15} />
+                  <span>Message Us</span>
                 </button>
               </div>
 
@@ -600,7 +678,7 @@ export default function Contact() {
                 </form>
               )}
             </>
-          ) : (
+          ) : bookingMode === 'party' ? (
             <>
               <div style={{ marginBottom: '24px' }}>
                 <span
@@ -969,6 +1047,260 @@ export default function Contact() {
                 </form>
               )}
             </>
+          ) : (
+            <div id="contact-form">
+              <div style={{ marginBottom: '24px' }}>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '11px',
+                    fontFamily: 'var(--font-sans)',
+                    fontWeight: 600,
+                    letterSpacing: '0.15em',
+                    textTransform: 'uppercase',
+                    color: 'var(--color-brass)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Write To Our Team
+                </span>
+                <h2
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontSize: '28px',
+                    fontWeight: 300,
+                    color: 'var(--color-text-inverse)',
+                    margin: 0,
+                  }}
+                >
+                  Send a Message
+                </h2>
+              </div>
+
+              {submittedContactInquiry ? (
+                <div
+                  style={{
+                    padding: '28px',
+                    borderRadius: '12px',
+                    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                    textAlign: 'center',
+                  }}
+                >
+                  <CheckCircle2 size={42} color="#10B981" style={{ margin: '0 auto 14px' }} />
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-serif)',
+                      fontSize: '24px',
+                      color: '#F6EFE4',
+                      margin: '0 0 8px',
+                    }}
+                  >
+                    Message Received
+                  </h3>
+                  <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.8)', margin: '0 0 18px', lineHeight: 1.6 }}>
+                    Thank you, <strong>{submittedContactInquiry.name}</strong>! Our hospitality team will respond to{' '}
+                    <strong>{submittedContactInquiry.email}</strong> shortly.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmittedContactInquiry(null)
+                      setContactFormData({ name: '', email: '', phone: '', subject: 'general', message: '' })
+                    }}
+                    style={{
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(184, 154, 100, 0.5)',
+                      background: 'transparent',
+                      color: 'var(--color-brass)',
+                      fontWeight: 600,
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Send Another Message
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleContactSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {contactErrorMsg && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(225, 29, 72, 0.12)',
+                        border: '1px solid rgba(225, 29, 72, 0.35)',
+                        color: '#FDA4AF',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <AlertCircle size={16} />
+                      <span>{contactErrorMsg}</span>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px' }}>
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        placeholder="Your full name"
+                        value={contactFormData.name}
+                        onChange={(e) => setContactFormData({ ...contactFormData, name: e.target.value })}
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px',
+                          borderRadius: '8px',
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(184, 154, 100, 0.3)',
+                          color: '#F6EFE4',
+                          fontSize: '14px',
+                          outline: 'none',
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px' }}>
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        value={contactFormData.email}
+                        onChange={(e) => setContactFormData({ ...contactFormData, email: e.target.value })}
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px',
+                          borderRadius: '8px',
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(184, 154, 100, 0.3)',
+                          color: '#F6EFE4',
+                          fontSize: '14px',
+                          outline: 'none',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px' }}>
+                        Phone Number (Optional)
+                      </label>
+                      <input
+                        type="tel"
+                        placeholder="+91 98765 43210"
+                        value={contactFormData.phone || ''}
+                        onChange={(e) => setContactFormData({ ...contactFormData, phone: e.target.value })}
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px',
+                          borderRadius: '8px',
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          border: '1px solid rgba(184, 154, 100, 0.3)',
+                          color: '#F6EFE4',
+                          fontSize: '14px',
+                          outline: 'none',
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px' }}>
+                        Subject *
+                      </label>
+                      <select
+                        value={contactFormData.subject}
+                        onChange={(e) =>
+                          setContactFormData({ ...contactFormData, subject: e.target.value as ContactSubject })
+                        }
+                        style={{
+                          width: '100%',
+                          padding: '11px 14px',
+                          borderRadius: '8px',
+                          backgroundColor: '#261F1A',
+                          border: '1px solid rgba(184, 154, 100, 0.3)',
+                          color: '#F6EFE4',
+                          fontSize: '14px',
+                          outline: 'none',
+                        }}
+                      >
+                        <option value="general">General Inquiry</option>
+                        <option value="feedback">Dining Feedback</option>
+                        <option value="complaint">Complaint / Issue</option>
+                        <option value="catering">Catering</option>
+                        <option value="events">Private Events</option>
+                        <option value="partnership">Business Partnership</option>
+                        <option value="careers">Careers</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <label style={{ fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)' }}>Message *</label>
+                      <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.5)' }}>
+                        {contactFormData.message.length} / 2000
+                      </span>
+                    </div>
+                    <textarea
+                      rows={4}
+                      required
+                      maxLength={2000}
+                      placeholder="How can our team assist you today?"
+                      value={contactFormData.message}
+                      onChange={(e) => setContactFormData({ ...contactFormData, message: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '11px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(184, 154, 100, 0.3)',
+                        color: '#F6EFE4',
+                        fontSize: '14px',
+                        outline: 'none',
+                        resize: 'vertical',
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isContactSubmitting}
+                    style={{
+                      marginTop: '6px',
+                      padding: '14px 24px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
+                      color: '#16110E',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      cursor: isContactSubmitting ? 'not-allowed' : 'pointer',
+                      opacity: isContactSubmitting ? 0.7 : 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <Send size={15} />
+                    <span>{isContactSubmitting ? 'Sending Message...' : 'Send Message'}</span>
+                  </button>
+                </form>
+              )}
+            </div>
           )}
             </div>
 

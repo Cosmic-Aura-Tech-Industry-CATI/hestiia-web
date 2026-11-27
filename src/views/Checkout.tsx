@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -21,11 +21,24 @@ import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
 import { ordersService } from '../services/orders.service'
 import { uploadService } from '../services/upload.service'
+import { deliveryService } from '../services/delivery.service'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
-import type { CreateOrderDto } from '../types/api'
+import type { CreateOrderDto, ServiceabilityCheckResult } from '../types/api'
 
 export default function Checkout() {
-  const { items, isHydrated, subtotal, taxAmount, deliveryCharge, discountAmount, grandTotal, promoCode, clearCart } = useCart()
+  const {
+    items,
+    isHydrated,
+    fulfillmentType,
+    setFulfillmentType,
+    subtotal,
+    taxAmount,
+    deliveryCharge,
+    discountAmount,
+    grandTotal,
+    promoCode,
+    clearCart,
+  } = useCart()
   const [isOrderSubmitted, setIsOrderSubmitted] = useState(false)
   const { isStoreOpen } = useRestaurant()
   const router = useRouter()
@@ -36,18 +49,9 @@ export default function Checkout() {
     email: '',
     address: '',
     landmark: '',
-    fulfillmentType: 'delivery' as 'delivery' | 'pickup' | 'dine-in',
     paymentMethod: 'upi' as const,
     notes: '',
   })
-
-  // Delivery charge applies strictly to Home Delivery; Takeaway Pickup and Dine-In are ₹0 (FREE)
-  const isDelivery = formData.fulfillmentType === 'delivery'
-  const effectiveDeliveryCharge = isDelivery ? deliveryCharge : 0
-  const effectiveGrandTotal = useMemo(() => {
-    if (subtotal === 0) return 0
-    return Math.max(0, subtotal - discountAmount) + taxAmount + effectiveDeliveryCharge
-  }, [subtotal, discountAmount, taxAmount, effectiveDeliveryCharge])
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -56,6 +60,22 @@ export default function Checkout() {
   const [copiedUpi, setCopiedUpi] = useState(false)
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null)
   const [isUploadingProof, setIsUploadingProof] = useState(false)
+  const [pincode, setPincode] = useState('')
+  const [isCheckingPincode, setIsCheckingPincode] = useState(false)
+  const [serviceability, setServiceability] = useState<ServiceabilityCheckResult | null>(null)
+
+  const handleCheckPincode = async () => {
+    if (!pincode.trim()) return
+    try {
+      setIsCheckingPincode(true)
+      const res = await deliveryService.checkServiceability(pincode.trim(), formData.address)
+      setServiceability(res)
+    } catch {
+      setServiceability(null)
+    } finally {
+      setIsCheckingPincode(false)
+    }
+  }
 
   const handleProofSelected = async (file: File | null) => {
     if (!file) {
@@ -94,7 +114,7 @@ export default function Checkout() {
       return
     }
 
-    if (formData.fulfillmentType === 'delivery' && !formData.address.trim()) {
+    if (fulfillmentType === 'delivery' && !formData.address.trim()) {
       setErrorMessage('Please enter your complete delivery address in Kanpur.')
       return
     }
@@ -107,12 +127,12 @@ export default function Checkout() {
         customerPhone: formData.phone.trim(),
         customerEmail: formData.email.trim() || undefined,
         deliveryAddress:
-          formData.fulfillmentType === 'delivery'
+          fulfillmentType === 'delivery'
             ? `${formData.address.trim()}${formData.landmark ? `, Landmark: ${formData.landmark.trim()}` : ''}`
             : undefined,
-        fulfillmentType: formData.fulfillmentType,
+        fulfillmentType,
         items: items.map((i) => ({
-          dishId: i.dishId,
+          dishId: i.serverDishId || i.dishId,
           name: i.name,
           price: i.price,
           quantity: i.quantity,
@@ -210,13 +230,13 @@ export default function Checkout() {
                     <button
                       key={type}
                       type="button"
-                      onClick={() => setFormData({ ...formData, fulfillmentType: type })}
+                      onClick={() => setFulfillmentType(type)}
                       style={{
                         padding: '10px',
                         borderRadius: '8px',
-                        backgroundColor: formData.fulfillmentType === type ? 'var(--color-brass)' : 'rgba(24, 19, 16, 0.8)',
-                        color: formData.fulfillmentType === type ? '#16110E' : '#F6EFE4',
-                        border: formData.fulfillmentType === type ? '1px solid var(--color-brass)' : '1px solid rgba(184, 154, 100, 0.2)',
+                        backgroundColor: fulfillmentType === type ? 'var(--color-brass)' : 'rgba(24, 19, 16, 0.8)',
+                        color: fulfillmentType === type ? '#16110E' : '#F6EFE4',
+                        border: fulfillmentType === type ? '1px solid var(--color-brass)' : '1px solid rgba(184, 154, 100, 0.2)',
                         fontSize: '12px',
                         fontWeight: 600,
                         textTransform: 'uppercase',
@@ -309,7 +329,7 @@ export default function Checkout() {
               </div>
 
               {/* Delivery Address (if Delivery selected) */}
-              {formData.fulfillmentType === 'delivery' && (
+              {fulfillmentType === 'delivery' && (
                 <div style={{ marginBottom: '16px' }}>
                   <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', marginBottom: '6px' }}>
                     Delivery Address (Kanpur) *
@@ -350,8 +370,67 @@ export default function Checkout() {
                       color: '#F6EFE4',
                       fontSize: '13px',
                       outline: 'none',
+                      marginBottom: '10px',
                     }}
                   />
+
+                  {/* Pincode Serviceability Check */}
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      placeholder="Delivery Pincode (e.g. 226001)"
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+                      style={{
+                        flex: 1,
+                        padding: '10px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: '#0E1612',
+                        border: '1px solid rgba(184, 154, 100, 0.25)',
+                        color: '#F6EFE4',
+                        fontSize: '13px',
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={isCheckingPincode || pincode.length < 6}
+                      onClick={handleCheckPincode}
+                      style={{
+                        padding: '10px 16px',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(184, 154, 100, 0.4)',
+                        backgroundColor: 'rgba(184, 154, 100, 0.15)',
+                        color: 'var(--color-brass)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: pincode.length < 6 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {isCheckingPincode ? 'Checking...' : 'Check'}
+                    </button>
+                  </div>
+
+                  {serviceability && (
+                    <div
+                      style={{
+                        marginTop: '8px',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        backgroundColor: serviceability.serviceable
+                          ? 'rgba(16, 185, 129, 0.1)'
+                          : 'rgba(245, 158, 11, 0.1)',
+                        border: serviceability.serviceable
+                          ? '1px solid rgba(16, 185, 129, 0.35)'
+                          : '1px solid rgba(245, 158, 11, 0.35)',
+                        color: serviceability.serviceable ? '#6EE7B7' : '#FCD34D',
+                      }}
+                    >
+                      {serviceability.message}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -448,7 +527,7 @@ export default function Checkout() {
                   <span>Transmitting Order to Kitchen...</span>
                 ) : (
                   <>
-                    <span>Confirm & Place Order (₹{effectiveGrandTotal})</span>
+                    <span>Confirm & Place Order (₹{grandTotal})</span>
                     <ArrowRight size={16} />
                   </>
                 )}
@@ -508,9 +587,7 @@ export default function Checkout() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                   <span>Delivery Charge</span>
                   <span>
-                    {!isDelivery ? (
-                      <strong style={{ color: '#4ADE80' }}>FREE</strong>
-                    ) : deliveryCharge === 0 ? (
+                    {deliveryCharge === 0 ? (
                       <strong style={{ color: '#4ADE80' }}>FREE</strong>
                     ) : (
                       `₹${deliveryCharge}`
@@ -530,16 +607,16 @@ export default function Checkout() {
                   }}
                 >
                   <span>Grand Total</span>
-                  <span>₹{effectiveGrandTotal}</span>
+                  <span>₹{grandTotal}</span>
                 </div>
               </div>
 
               <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'rgba(184, 154, 100, 0.08)', border: '1px solid rgba(184, 154, 100, 0.15)', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', lineHeight: 1.6 }}>
                 ✓ Live status notifications via SMS<br />
                 ✓ Freshly made upon order placement<br />
-                {formData.fulfillmentType === 'delivery' && <>✓ Delivered hot in food-grade thermal packaging</>}
-                {formData.fulfillmentType === 'pickup' && <>✓ Freshly packed and ready at the takeaway pickup counter</>}
-                {formData.fulfillmentType === 'dine-in' && <>✓ Freshly prepared for your reserved dining table</>}
+                {fulfillmentType === 'delivery' && <>✓ Delivered hot in food-grade thermal packaging</>}
+                {fulfillmentType === 'pickup' && <>✓ Freshly packed and ready at the takeaway pickup counter</>}
+                {fulfillmentType === 'dine-in' && <>✓ Freshly prepared for your reserved dining table</>}
               </div>
             </div>
           </div>

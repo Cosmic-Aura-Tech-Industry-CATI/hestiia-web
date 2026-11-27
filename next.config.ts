@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next'
 
-const backendOrigin = process.env.BACKEND_URL || 'http://localhost:5000'
+const backendOrigin = (process.env.BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '')
 
 const nextConfig: NextConfig = {
   images: {

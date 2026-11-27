@@ -18,26 +18,26 @@ import Link from 'next/link'
 import { useCart } from '../context/CartContext'
 import FlowingMenu, { type FlowingMenuItem } from './reactbits/FlowingMenu'
 import {
-  MENU_CATEGORIES as STATIC_CATEGORIES,
-  DISHES as STATIC_DISHES,
   MENU_GROUPS,
-  MENU_CONFIG,
+  AUTHORITATIVE_MENU_URL,
+  MENU_DISCLAIMER,
   type Dish,
   type MenuCategory,
-} from '../content/menu'
-import { menuService } from '../services/menu.service'
+} from '../types/menu'
+import { menuService, toViewCategory, toViewDish } from '../services/menu.service'
 
 export default function MenuPreview() {
   const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart, isCartOpen } = useCart()
-  const [categories, setCategories] = useState<MenuCategory[]>(STATIC_CATEGORIES)
-  const [allDishes, setAllDishes] = useState<Dish[]>(STATIC_DISHES)
+  const [categories, setCategories] = useState<MenuCategory[]>([])
+  const [allDishes, setAllDishes] = useState<Dish[]>([])
+  const [isLoadingMenu, setIsLoadingMenu] = useState<boolean>(true)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default')
 
   const shouldReduceMotion = useReducedMotion()
 
-  // Fetch dynamic dishes and categories from backend
+  // Fetch live dishes and categories from backend database
   useEffect(() => {
     let isMounted = true
     const loadDynamicData = async () => {
@@ -50,82 +50,19 @@ export default function MenuPreview() {
         if (!isMounted) return
 
         if (Array.isArray(fetchedCategories) && fetchedCategories.length > 0) {
-          const mappedCats: MenuCategory[] = fetchedCategories.map((fc, idx) => {
-            const existing = STATIC_CATEGORIES.find(
-              sc => sc.id === fc.slug || sc.name.toLowerCase() === fc.name.toLowerCase()
-            )
-            return {
-              id: fc.slug || existing?.id || fc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-              name: fc.name,
-              groupId: existing?.groupId || 'fast-food',
-              order: fc.displayOrder || idx + 1,
-              seoIntro: fc.description || existing?.seoIntro || `Pure vegetarian ${fc.name} crafted fresh daily at Hestiia.`,
-              fallbackImage: existing?.fallbackImage || {
-                src: '/menu/category-paneer.webp',
-                srcSmall: '/menu/category-paneer-sm.webp',
-                alt: `${fc.name} at Hestiia Kanpur`,
-                isIllustrative: true,
-              },
-            }
-          })
-          setCategories(mappedCats)
+          setCategories(fetchedCategories.map((fc, idx) => toViewCategory(fc, idx)))
         }
 
         if (Array.isArray(fetchedDishes) && fetchedDishes.length > 0) {
-          const mappedDishes: Dish[] = fetchedDishes
+          const mappedDishes = fetchedDishes
             .filter(d => d.available !== false && d.isVeg !== false)
-            .map(d => {
-              const existing = STATIC_DISHES.find(
-                sd => sd.id === d.id || sd.slug === d.slug || sd.name.toLowerCase() === d.name.toLowerCase()
-              )
-              const matchedCat = (fetchedCategories || []).find(
-                c => c.name.toLowerCase() === d.category.toLowerCase() || c.slug === d.category.toLowerCase()
-              )
-              const catId = matchedCat?.slug || existing?.categoryId || d.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-
-              return {
-                id: d.id,
-                slug: d.slug,
-                name: d.name,
-                suggestedName: existing?.suggestedName || null,
-                categoryId: catId,
-                price: d.price,
-                isVeg: true,
-                description: d.description || existing?.description || `Freshly prepared ${d.name} at Hestiia.`,
-                sourceDescription: existing?.sourceDescription || null,
-                portion: existing?.portion || null,
-                options: existing?.options || null,
-                spiceLevel: d.spiceLevel || existing?.spiceLevel || 1,
-                popular: Boolean(d.isSignature ?? existing?.popular),
-                tags: existing?.tags || ['pure-veg'],
-                image: d.image
-                  ? {
-                      src: d.image,
-                      srcSmall: d.image,
-                      alt: `${d.name} - pure vegetarian dining at Hestiia`,
-                      isIllustrative: false,
-                    }
-                  : existing?.image || null,
-                seo: existing?.seo || {
-                  title: `${d.name} - Pure Veg at Hestiia Kanpur`,
-                  metaDescription: d.description || `${d.name} at Hestiia Restaurant Kanpur`,
-                  keywords: [d.name, 'Kanpur', 'pure veg'],
-                },
-                detail: {
-                  story: d.fullDescription || existing?.detail?.story || d.description,
-                  ingredients:
-                    d.ingredients && d.ingredients.length > 0
-                      ? d.ingredients
-                      : existing?.detail?.ingredients || ['Fresh Seasonal Ingredients'],
-                  servesPeople: existing?.detail?.servesPeople || 2,
-                  pairsWith: existing?.detail?.pairsWith || [],
-                },
-              }
-            })
+            .map(d => toViewDish(d, fetchedCategories))
           setAllDishes(mappedDishes)
         }
       } catch {
-        // Keep initial static dishes if backend is unreachable
+        // Handled cleanly inside menuService
+      } finally {
+        if (isMounted) setIsLoadingMenu(false)
       }
     }
 
@@ -194,7 +131,7 @@ export default function MenuPreview() {
         .filter(d => group.categoryIds.includes(d.categoryId) && d.popular)
         .map(d => d.name)
         .slice(0, 4),
-      url: MENU_CONFIG.authoritativeMenuUrl,
+      url: AUTHORITATIVE_MENU_URL,
     }))
   }, [allDishes])
 
@@ -551,7 +488,7 @@ export default function MenuPreview() {
           </div>
 
           <a
-            href={MENU_CONFIG.authoritativeMenuUrl}
+            href={AUTHORITATIVE_MENU_URL}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -826,8 +763,31 @@ export default function MenuPreview() {
           )}
         </div>
 
-        {/* Content Render: View 1 (All Categories Sectioned) OR View 2 (Filtered Grid) */}
-        {isAllDefaultView ? (
+        {/* Content Render: Skeleton Loader OR View 1 (All Categories Sectioned) OR View 2 (Filtered Grid) */}
+        {isLoadingMenu ? (
+          <div className="menu-dishes-grid" style={{ marginBottom: '56px' }}>
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div
+                key={`skel-${idx}`}
+                style={{
+                  height: '290px',
+                  borderRadius: '14px',
+                  backgroundColor: 'rgba(22, 34, 27, 0.55)',
+                  border: '1px solid rgba(184, 154, 100, 0.15)',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ height: '140px', borderRadius: '10px', backgroundColor: 'rgba(184, 154, 100, 0.08)' }} />
+                <div style={{ height: '18px', width: '70%', borderRadius: '4px', backgroundColor: 'rgba(184, 154, 100, 0.12)' }} />
+                <div style={{ height: '14px', width: '90%', borderRadius: '4px', backgroundColor: 'rgba(246, 239, 228, 0.06)' }} />
+                <div style={{ height: '32px', width: '45%', borderRadius: '6px', backgroundColor: 'rgba(184, 154, 100, 0.15)' }} />
+              </div>
+            ))}
+          </div>
+        ) : isAllDefaultView ? (
           /* View 1: All Categories rendered together in sequential sections */
           <div style={{ display: 'flex', flexDirection: 'column', gap: '52px', marginBottom: '56px' }}>
             {categories.map((cat, catIdx) => {
@@ -1026,7 +986,7 @@ export default function MenuPreview() {
             lineHeight: 1.6,
           }}
         >
-          {MENU_CONFIG.disclaimer}
+          {MENU_DISCLAIMER}
         </p>
       </div>
 

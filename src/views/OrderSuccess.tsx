@@ -8,13 +8,15 @@ import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { ordersService } from '../services/orders.service'
-import type { OrderResponse } from '../types/api'
+import { deliveryService } from '../services/delivery.service'
+import type { OrderResponse, DeliveryTracking } from '../types/api'
 
 export default function OrderSuccess() {
   const params = useParams<{ orderNumber?: string }>()
   const orderNumber = Array.isArray(params?.orderNumber) ? params.orderNumber[0] : params?.orderNumber
   const [searchInput, setSearchInput] = useState('')
   const [order, setOrder] = useState<OrderResponse | null>(null)
+  const [deliveryTracking, setDeliveryTracking] = useState<DeliveryTracking | null>(null)
   const [loading, setLoading] = useState(Boolean(orderNumber))
   const [error, setError] = useState<string | null>(null)
 
@@ -59,7 +61,19 @@ export default function OrderSuccess() {
   useEffect(() => {
     if (orderNumber) {
       fetchOrder(orderNumber)
-      const interval = setInterval(() => fetchOrder(orderNumber), 15000)
+      const fetchDelivery = () => {
+        deliveryService
+          .trackOrderDelivery(orderNumber)
+          .then((res) => {
+            if (res.success && res.tracking) setDeliveryTracking(res.tracking)
+          })
+          .catch(() => {})
+      }
+      fetchDelivery()
+      const interval = setInterval(() => {
+        fetchOrder(orderNumber)
+        fetchDelivery()
+      }, 15000)
       return () => clearInterval(interval)
     }
   }, [orderNumber])
@@ -283,6 +297,54 @@ export default function OrderSuccess() {
                       )
                     })}
                   </div>
+                </div>
+              )}
+
+              {/* Live Delivery Partner & OTP Card */}
+              {deliveryTracking && order.fulfillmentType === 'delivery' && (
+                <div
+                  style={{
+                    backgroundColor: 'rgba(184, 154, 100, 0.08)',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(184, 154, 100, 0.3)',
+                    padding: '18px 20px',
+                    marginBottom: '24px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '14px',
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: '11px', color: 'var(--color-brass)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                      Delivery Partner • {deliveryTracking.trackingStatus.replace(/_/g, ' ')}
+                    </span>
+                    <div style={{ fontSize: '16px', fontWeight: 600, color: '#F6EFE4', marginTop: '4px' }}>
+                      {deliveryTracking.riderName} {deliveryTracking.vehicleNumber ? `(${deliveryTracking.vehicleNumber})` : ''}
+                    </div>
+                    <div style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.75)', marginTop: '2px' }}>
+                      Phone: <a href={`tel:${deliveryTracking.riderPhone}`} style={{ color: 'var(--color-brass)', textDecoration: 'none' }}>{deliveryTracking.riderPhone}</a>
+                    </div>
+                  </div>
+                  {deliveryTracking.otp && (
+                    <div
+                      style={{
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        backgroundColor: '#16110E',
+                        border: '1px solid rgba(184, 154, 100, 0.4)',
+                        textAlign: 'center',
+                      }}
+                    >
+                      <span style={{ display: 'block', fontSize: '10px', color: 'rgba(246, 239, 228, 0.6)', textTransform: 'uppercase' }}>
+                        Delivery OTP
+                      </span>
+                      <strong style={{ fontSize: '20px', letterSpacing: '0.2em', color: 'var(--color-brass)', fontFamily: 'monospace' }}>
+                        {deliveryTracking.otp}
+                      </strong>
+                    </div>
+                  )}
                 </div>
               )}
 

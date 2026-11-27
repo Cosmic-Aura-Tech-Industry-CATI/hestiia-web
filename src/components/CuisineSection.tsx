@@ -6,7 +6,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { CUISINES } from '../content/cuisines'
-import { MENU_CONFIG } from '../content/menu'
+import { AUTHORITATIVE_MENU_URL } from '../types/menu'
 import '../styles/cuisine.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -322,7 +322,7 @@ export default function CuisineSection() {
           </div>
 
           <a
-            href={MENU_CONFIG.authoritativeMenuUrl}
+            href={AUTHORITATIVE_MENU_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="cuisine-menu-link"

@@ -167,7 +167,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/menu" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
-                  Full Menu (193 Dishes)
+                  Explore Full Menu
                 </Link>
               </li>
               <li>
