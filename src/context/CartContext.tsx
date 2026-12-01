@@ -69,6 +69,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [promoCode, setPromoCode] = useState('');
   const [appliedOffer, setAppliedOffer] = useState<Offer | null>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const syncQueueRef = useRef<Promise<any>>(Promise.resolve());
+
+  const enqueueCartSync = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const next = syncQueueRef.current.then(task, task);
+    syncQueueRef.current = next.catch(() => {});
+    return next;
+  }, []);
 
   const clearCartError = useCallback(() => setCartError(null), []);
 
@@ -137,9 +144,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsHydrated(true);
     }
 
-    // Background sync with backend /api/cart
+    // Background sync with backend /api/cart (queued to prevent 409 duplicate Cart.create race)
     let isMounted = true;
-    (async () => {
+    enqueueCartSync(async () => {
       try {
         const serverCart = await cartService.getCart();
         if (!isMounted || !serverCart) return;
@@ -162,12 +169,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         // Fallback silently to local cart if backend unavailable
       }
-    })();
+    });
 
     return () => {
       isMounted = false;
     };
-  }, [syncFromServerCart]);
+  }, [syncFromServerCart, enqueueCartSync]);
 
   // 2. Persist state to localStorage on changes
   useEffect(() => {
@@ -227,10 +234,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return [...prev, newItem];
       });
 
-      // Background sync with backend /api/cart/items
+      // Background sync with backend /api/cart/items (serialized via queue)
       setIsSyncing(true);
-      cartService
-        .addItem(resolvedServerDishId || dish.id, quantity, notes)
+      enqueueCartSync(() => cartService.addItem(resolvedServerDishId || dish.id, quantity, notes))
         .then((res) => {
           if (res.success && res.cart) {
             syncFromServerCart(res.cart);
@@ -245,7 +251,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .finally(() => setIsSyncing(false));
     },
-    [syncFromServerCart]
+    [syncFromServerCart, enqueueCartSync]
   );
 
   // 4. Optimistic Remove Item + Server Sync
@@ -260,13 +266,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return prev.filter((item) => item.dishId !== dishId && item.serverDishId !== dishId);
       });
 
-      cartService.removeItem(targetServerId).then((res) => {
+      enqueueCartSync(() => cartService.removeItem(targetServerId)).then((res) => {
         if (res.success && res.cart) {
           syncFromServerCart(res.cart);
         }
       });
     },
-    [syncFromServerCart]
+    [syncFromServerCart, enqueueCartSync]
   );
 
   // 5. Optimistic Update Quantity + Server Sync
@@ -290,13 +296,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
       );
 
-      cartService.updateItem(targetServerId, { quantity }).then((res) => {
+      enqueueCartSync(() => cartService.updateItem(targetServerId, { quantity })).then((res) => {
         if (res.success && res.cart) {
           syncFromServerCart(res.cart);
         }
       });
     },
-    [removeFromCart, syncFromServerCart]
+    [removeFromCart, syncFromServerCart, enqueueCartSync]
   );
 
   // 6. Clear Cart
@@ -311,20 +317,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Ignore
     }
-    cartService.clearCart().catch(() => {});
-  }, []);
+    enqueueCartSync(() => cartService.clearCart()).catch(() => {});
+  }, [enqueueCartSync]);
 
   // 7. Update Fulfillment Type ('delivery' | 'dine-in' | 'pickup')
   const setFulfillmentType = useCallback(
     (type: CartFulfillmentType) => {
       setFulfillmentTypeState(type);
-      cartService.updateFulfillment(type).then((res) => {
+      enqueueCartSync(() => cartService.updateFulfillment(type)).then((res) => {
         if (res.success && res.cart) {
           syncFromServerCart(res.cart);
         }
       });
     },
-    [syncFromServerCart]
+    [syncFromServerCart, enqueueCartSync]
   );
 
   const getItemQuantity = useCallback(
