@@ -21,8 +21,10 @@ export const MOBILE_NAV_LINKS: NavLinkItem[] = [
   { id: 'gallery', label: 'Gallery', href: '/gallery', order: 3 },
   { id: 'menu', label: 'Menu', href: '/menu', order: 4 },
   { id: 'offers', label: 'Offers', href: '/offers', order: 5 },
-  { id: 'party', label: 'Parties & Events', href: '/party', order: 6 },
-  { id: 'reviews', label: 'Reviews', href: '/reviews', order: 7 },
+  { id: 'events', label: 'Events', href: '/events', order: 6 },
+  { id: 'loyalty', label: 'Loyalty Club', href: '/loyalty', order: 7 },
+  { id: 'party', label: 'Parties & Events', href: '/party', order: 8 },
+  { id: 'reviews', label: 'Reviews', href: '/reviews', order: 9 },
 ]
 
 export interface RouteLink {
@@ -38,10 +40,13 @@ export const ALL_ROUTES: RouteLink[] = [
   { label: 'Full Menu', path: '/menu', category: 'dining' },
   { label: 'Ambience & Food Gallery', path: '/gallery', category: 'dining' },
   { label: 'Exclusive Offers', path: '/offers', category: 'main' },
+  { label: 'Hestiia Loyalty Club', path: '/loyalty', category: 'main' },
   { label: 'Guest Reviews & Ratings', path: '/reviews', category: 'main' },
+  { label: 'Events Showcase & Booking', path: '/events', category: 'dining' },
   { label: 'Parties & Private Dining', path: '/party', category: 'dining' },
   { label: 'Visit & Contact', path: '/contact', category: 'main' },
   { label: 'Your Cart', path: '/cart', category: 'account' },
+  { label: 'Saved Dishes', path: '/wishlist', category: 'account' },
   { label: 'Checkout', path: '/checkout', category: 'account' },
   { label: 'Order Confirmation', path: '/order-success', category: 'account' },
   { label: 'Terms & Conditions', path: '/terms', category: 'policies' },

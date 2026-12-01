@@ -251,6 +251,8 @@ export interface RestaurantSettings {
   orderAcceptanceEnabled: boolean;
   tableReservationEnabled: boolean;
   invoicePrefix: string;
+  gstNumber?: string;
+  fssaiNumber?: string;
   zomatoRating?: string;
   socialInstagram?: string;
   socialFacebook?: string;
@@ -503,3 +505,278 @@ export interface DeliveryTracking {
   deliveryNotes?: string;
   otp?: string;
 }
+
+export interface PublicEventServiceItem {
+  name: string;
+  description?: string;
+}
+
+export interface PublicEventMedia {
+  id: string;
+  _id?: string;
+  event_id: string;
+  image_url: string;
+  public_id: string;
+  is_cover: boolean;
+  display_order: number;
+  caption?: string;
+  createdAt?: string;
+}
+
+export interface PublicEvent {
+  id: string;
+  _id?: string;
+  event_name: string;
+  description: string;
+  event_date: string;
+  attendee_count: number;
+  services_provided: PublicEventServiceItem[];
+  location?: string;
+  status: 'draft' | 'published' | 'archived';
+  cover_image?: string;
+  media: PublicEventMedia[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PublicEventsListResponse {
+  success?: boolean;
+  events: PublicEvent[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface PublicEventDetailResponse {
+  success?: boolean;
+  event: PublicEvent;
+}
+
+export interface CreateEventInquiryDto {
+  customer_name: string;
+  phone: string;
+  email?: string;
+  event_type: string;
+  preferred_date: string;
+  expected_attendees: number;
+  requirements?: string;
+  message?: string;
+}
+
+export interface EventInquiryResponse {
+  id: string;
+  _id?: string;
+  customer_name: string;
+  phone: string;
+  email?: string;
+  event_type: string;
+  preferred_date: string;
+  expected_attendees: number;
+  requirements?: string;
+  message?: string;
+  status: 'pending' | 'contacted' | 'confirmed' | 'rejected' | 'completed';
+  createdAt?: string;
+}
+
+export interface InvoiceItem {
+  dishId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  total: number;
+  image?: string;
+}
+
+export interface PublicInvoice {
+  id: string;
+  _id?: string;
+  invoiceNumber: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress?: string;
+  items: InvoiceItem[];
+  subtotal: number;
+  taxAmount: number;
+  deliveryCharge: number;
+  discountAmount: number;
+  grandTotal: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  issuedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PublicInvoiceResponse {
+  success?: boolean;
+  invoice: PublicInvoice;
+  restaurant?: RestaurantSettings;
+}
+
+export type LoyaltyTier = 'bronze' | 'silver' | 'gold' | 'platinum';
+
+export type LoyaltyTransactionType =
+  | 'earn'
+  | 'redeem'
+  | 'bonus'
+  | 'tier_upgrade'
+  | 'expire'
+  | 'adjustment';
+
+export interface LoyaltyTierBenefit {
+  tier: LoyaltyTier;
+  minPoints: number;
+  multiplier: number;
+  discountPercent: number;
+  perks: string[];
+}
+
+export interface LoyaltyAccount {
+  id?: string;
+  _id?: string;
+  phone: string;
+  customerName?: string;
+  email?: string;
+  tier: LoyaltyTier;
+  currentPoints: number;
+  lifetimePointsEarned: number;
+  lifetimePointsRedeemed: number;
+  referralCode: string;
+  referredBy?: string;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface LoyaltyTransaction {
+  id?: string;
+  _id?: string;
+  phone: string;
+  orderNumber?: string;
+  type: LoyaltyTransactionType;
+  points: number;
+  balanceAfter: number;
+  description: string;
+  createdAt?: string;
+}
+
+export interface RewardVoucher {
+  id: string;
+  title: string;
+  description: string;
+  pointsCost: number;
+  rewardType: 'discount_fixed' | 'discount_percent' | 'free_item';
+  discountValue: number;
+  minOrderValue?: number;
+  codePrefix: string;
+  isActive: boolean;
+}
+
+export interface LoyaltyProfileResponse {
+  success?: boolean;
+  account: LoyaltyAccount;
+  tierInfo: {
+    currentTier: LoyaltyTier;
+    benefits: LoyaltyTierBenefit;
+    nextTier: LoyaltyTier | null;
+    pointsNeededForNextTier: number;
+    cashValueInRupees: number;
+  };
+  transactions: LoyaltyTransaction[];
+}
+
+export interface LoyaltyRewardsCatalogResponse {
+  success?: boolean;
+  vouchers: RewardVoucher[];
+  tiers: Record<LoyaltyTier, LoyaltyTierBenefit>;
+}
+
+export interface RedeemVoucherResponse {
+  success?: boolean;
+  voucher: RewardVoucher;
+  promoCode: string;
+  remainingPoints: number;
+  message?: string;
+}
+
+export interface RedeemPointsResponse {
+  success?: boolean;
+  pointsRedeemed: number;
+  discountAmount: number;
+  remainingPoints: number;
+  message?: string;
+}
+
+export interface BillQuoteBreakdown {
+  subtotal: number;
+  packagingCharge: number;
+  deliveryFee: number;
+  discount: number;
+  appliedCoupon?: string;
+  taxableAmount: number;
+  cgst: number;
+  sgst: number;
+  totalTax: number;
+  serviceCharge: number;
+  roundOff: number;
+  grandTotal: number;
+  currency: string;
+  currencySymbol: string;
+  itemCount: number;
+}
+
+export interface PublicTableZoneSummary {
+  zone: string;
+  tableCount: number;
+  totalCapacity: number;
+  availableTables: number;
+}
+
+export interface PublicTableStats {
+  totalTables: number;
+  availableTables: number;
+  totalSeats: number;
+  occupancyPercentage: number;
+}
+
+export interface PublicTaxConfig {
+  cgstPercent: number;
+  sgstPercent: number;
+  igstPercent: number;
+  totalTaxPercent: number;
+  sacCode: string;
+  gstin: string;
+  legalName: string;
+  tradeName: string;
+  stateCode: string;
+  stateName: string;
+}
+
+export interface WishlistItem {
+  menu_item_id: string;
+  name: string;
+  slug?: string;
+  description: string;
+  price: number;
+  image: string;
+  category: string;
+  available: boolean;
+  isVeg?: boolean;
+  added_at: string;
+}
+
+export interface WishlistResponse {
+  success?: boolean;
+  guestId: string;
+  totalItems: number;
+  items: WishlistItem[];
+  expiresAt: string;
+}
+
+
+
+
+
+
+

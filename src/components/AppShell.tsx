@@ -16,6 +16,7 @@ import BlobCursor from './reactbits/BlobCursor'
 import BackToTop from './ui/BackToTop'
 import AutoHideActionBar from './ui/AutoHideActionBar'
 import { CartProvider } from '../context/CartContext'
+import { WishlistProvider } from '../context/WishlistContext'
 import { RestaurantProvider } from '../context/RestaurantContext'
 import { SiteReadyProvider } from '../context/SiteReadyContext'
 
@@ -63,7 +64,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <RestaurantProvider>
       <CartProvider>
-        <SiteReadyProvider isReady={ready}>
+        <WishlistProvider>
+          <SiteReadyProvider isReady={ready}>
           {/* Session-cached Curtain Split Preloader (< 1.5s) */}
           <AnimatePresence mode="wait">
             {!ready && (
@@ -114,6 +116,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </AutoHideActionBar>
           </div>
         </SiteReadyProvider>
+        </WishlistProvider>
       </CartProvider>
     </RestaurantProvider>
   )

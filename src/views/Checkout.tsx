@@ -22,8 +22,11 @@ import { useRestaurant } from '../context/RestaurantContext'
 import { ordersService } from '../services/orders.service'
 import { uploadService } from '../services/upload.service'
 import { deliveryService } from '../services/delivery.service'
+import { loyaltyService } from '../services/loyalty.service'
+import { paymentsService } from '../services/payments.service'
+import { pricingService } from '../services/pricing.service'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
-import type { CreateOrderDto, ServiceabilityCheckResult } from '../types/api'
+import type { CreateOrderDto, ServiceabilityCheckResult, LoyaltyProfileResponse, BillQuoteBreakdown } from '../types/api'
 
 export default function Checkout() {
   const {
@@ -40,6 +43,8 @@ export default function Checkout() {
     clearCart,
   } = useCart()
   const [isOrderSubmitted, setIsOrderSubmitted] = useState(false)
+  const [loyaltyProfile, setLoyaltyProfile] = useState<LoyaltyProfileResponse | null>(null)
+  const [pricingQuote, setPricingQuote] = useState<BillQuoteBreakdown | null>(null)
   const { isStoreOpen } = useRestaurant()
   const router = useRouter()
 
@@ -53,6 +58,21 @@ export default function Checkout() {
     notes: '',
   })
 
+  useEffect(() => {
+    const digits = formData.phone.replace(/\D/g, '')
+    if (digits.length < 10) {
+      setLoyaltyProfile(null)
+      return
+    }
+    const timer = setTimeout(() => {
+      loyaltyService
+        .getProfile(formData.phone)
+        .then((res) => setLoyaltyProfile(res))
+        .catch(() => setLoyaltyProfile(null))
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [formData.phone])
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [pendingUpiOrder, setPendingUpiOrder] = useState<any | null>(null)
@@ -60,9 +80,36 @@ export default function Checkout() {
   const [copiedUpi, setCopiedUpi] = useState(false)
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null)
   const [isUploadingProof, setIsUploadingProof] = useState(false)
+  const [upiUtrInput, setUpiUtrInput] = useState('')
+  const [isSubmittingUtr, setIsSubmittingUtr] = useState(false)
+  const [upiSubmitError, setUpiSubmitError] = useState<string | null>(null)
   const [pincode, setPincode] = useState('')
   const [isCheckingPincode, setIsCheckingPincode] = useState(false)
   const [serviceability, setServiceability] = useState<ServiceabilityCheckResult | null>(null)
+
+  useEffect(() => {
+    if (!items || items.length === 0) {
+      setPricingQuote(null)
+      return
+    }
+    const timer = setTimeout(() => {
+      pricingService
+        .calculateBillQuote({
+          items: items.map((i) => ({
+            dishId: i.id,
+            name: i.name,
+            price: i.price,
+            quantity: i.quantity,
+          })),
+          fulfillmentType,
+          couponCode: promoCode || undefined,
+          pincode: pincode.trim() || undefined,
+        })
+        .then((q) => setPricingQuote(q))
+        .catch(() => {})
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [items, fulfillmentType, promoCode, pincode])
 
   const handleCheckPincode = async () => {
     if (!pincode.trim()) return
@@ -304,6 +351,39 @@ export default function Checkout() {
                   </div>
                 </div>
               </div>
+
+              {/* Loyalty Club Balance Banner */}
+              {loyaltyProfile && (
+                <div
+                  style={{
+                    marginBottom: '16px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(184, 154, 100, 0.08)',
+                    border: '1px solid rgba(184, 154, 100, 0.28)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    fontSize: '12px',
+                  }}
+                >
+                  <span style={{ color: '#F6EFE4' }}>
+                    <strong style={{ color: 'var(--color-brass)', textTransform: 'capitalize' }}>
+                      {loyaltyProfile.account.tier} Club
+                    </strong>{' '}
+                    · {loyaltyProfile.account.currentPoints} pts available (worth ₹{loyaltyProfile.tierInfo.cashValueInRupees})
+                  </span>
+                  <Link
+                    href="/loyalty"
+                    target="_blank"
+                    style={{ color: 'var(--color-brass)', fontWeight: 600, textDecoration: 'underline' }}
+                  >
+                    Redeem Vouchers →
+                  </Link>
+                </div>
+              )}
 
               {/* Email (Optional) */}
               <div style={{ marginBottom: '16px' }}>
@@ -584,6 +664,27 @@ export default function Checkout() {
                   <span>₹{taxAmount}</span>
                 </div>
 
+                {pricingQuote && (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'rgba(246, 239, 228, 0.55)' }}>
+                      <span>• CGST (2.5%) + SGST (2.5%)</span>
+                      <span>₹{pricingQuote.cgst} + ₹{pricingQuote.sgst}</span>
+                    </div>
+                    {pricingQuote.packagingCharge > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)' }}>
+                        <span>Packaging Charge (Est.)</span>
+                        <span>₹{pricingQuote.packagingCharge}</span>
+                      </div>
+                    )}
+                    {pricingQuote.serviceCharge > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)' }}>
+                        <span>Service Charge</span>
+                        <span>₹{pricingQuote.serviceCharge}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                   <span>Delivery Charge</span>
                   <span>
@@ -740,6 +841,45 @@ export default function Checkout() {
               <span>Open Google Pay / PhonePe / Paytm</span>
             </a>
 
+            {/* Optional UPI UTR Reference Input */}
+            <div style={{ textAlign: 'left', marginBottom: '12px' }}>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '12px',
+                  color: 'rgba(246, 239, 228, 0.78)',
+                  marginBottom: '6px',
+                }}
+              >
+                UPI Transaction Reference / 12-Digit UTR (Optional if paying at doorstep)
+              </label>
+              <input
+                type="text"
+                value={upiUtrInput}
+                onChange={(e) => {
+                  setUpiUtrInput(e.target.value)
+                  setUpiSubmitError(null)
+                }}
+                placeholder="e.g., 432198765432"
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: '#0E1612',
+                  border: '1px solid rgba(184, 154, 100, 0.35)',
+                  color: '#F6EFE4',
+                  fontSize: '13px',
+                  fontFamily: 'monospace',
+                  boxSizing: 'border-box',
+                }}
+              />
+              {upiSubmitError && (
+                <div style={{ fontSize: '11px', color: '#FCA5A5', marginTop: '5px' }}>
+                  {upiSubmitError}
+                </div>
+              )}
+            </div>
+
             {/* Optional UPI Payment Proof Dropzone */}
             <div style={{ textAlign: 'left', marginBottom: '14px' }}>
               <ImageUploadDropzone
@@ -755,7 +895,25 @@ export default function Checkout() {
             {/* Track Order Confirmation */}
             <button
               type="button"
-              onClick={() => {
+              disabled={isSubmittingUtr}
+              onClick={async () => {
+                const cleanUtr = upiUtrInput.trim()
+                if (cleanUtr) {
+                  setIsSubmittingUtr(true)
+                  setUpiSubmitError(null)
+                  try {
+                    await paymentsService.submitManualUpi({
+                      orderId: pendingUpiOrder.id || pendingUpiOrder._id || pendingUpiOrder.orderNumber,
+                      orderNumber: pendingUpiOrder.orderNumber,
+                      upiUtr: cleanUtr,
+                    })
+                  } catch (err: any) {
+                    setUpiSubmitError(err?.message || 'Invalid UTR number. Please verify and try again.')
+                    setIsSubmittingUtr(false)
+                    return
+                  }
+                  setIsSubmittingUtr(false)
+                }
                 setIsUpiModalOpen(false)
                 router.push(`/order-success/${pendingUpiOrder.orderNumber}`)
               }}
@@ -770,7 +928,7 @@ export default function Checkout() {
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                cursor: 'pointer',
+                cursor: isSubmittingUtr ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -778,7 +936,13 @@ export default function Checkout() {
                 boxShadow: '0 4px 16px rgba(184, 154, 100, 0.3)',
               }}
             >
-              <span>I Have Paid · Track Order</span>
+              <span>
+                {isSubmittingUtr
+                  ? 'Submitting UTR...'
+                  : upiUtrInput.trim()
+                    ? 'Submit UTR & Track Order'
+                    : 'I Have Paid / Pay at Counter · Track Order'}
+              </span>
               <ArrowRight size={16} />
             </button>
           </div>
