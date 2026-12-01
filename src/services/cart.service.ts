@@ -22,8 +22,8 @@ export function cleanCartItem(raw: any): ServerCartItem {
   const total = !isNaN(rawTotal) && rawTotal >= 0 ? rawTotal : price * quantity;
 
   let image = typeof raw?.image === 'string' ? raw.image.trim() : '';
-  if (!image) {
-    image = '/uploads/menu/default-dish.webp';
+  if (!image || image.includes('default-dish.webp')) {
+    image = '/brand/logo.webp';
   }
 
   const notes = typeof raw?.notes === 'string' ? raw.notes.trim() : undefined;
