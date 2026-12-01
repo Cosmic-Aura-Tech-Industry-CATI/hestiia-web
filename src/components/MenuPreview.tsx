@@ -32,6 +32,7 @@ export default function MenuPreview() {
   const [categories, setCategories] = useState<MenuCategory[]>([])
   const [allDishes, setAllDishes] = useState<Dish[]>([])
   const [isLoadingMenu, setIsLoadingMenu] = useState<boolean>(true)
+  const [menuError, setMenuError] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default')
@@ -39,38 +40,34 @@ export default function MenuPreview() {
   const shouldReduceMotion = useReducedMotion()
 
   // Fetch live dishes and categories from backend database
-  useEffect(() => {
-    let isMounted = true
-    const loadDynamicData = async () => {
-      try {
-        const [fetchedDishes, fetchedCategories] = await Promise.all([
-          menuService.getDishes(),
-          menuService.getCategories(),
-        ])
+  const loadDynamicData = async () => {
+    setIsLoadingMenu(true)
+    setMenuError(null)
+    try {
+      const [fetchedDishes, fetchedCategories] = await Promise.all([
+        menuService.getDishes(),
+        menuService.getCategories(),
+      ])
 
-        if (!isMounted) return
-
-        if (Array.isArray(fetchedCategories) && fetchedCategories.length > 0) {
-          setCategories(fetchedCategories.map((fc, idx) => toViewCategory(fc, idx)))
-        }
-
-        if (Array.isArray(fetchedDishes) && fetchedDishes.length > 0) {
-          const mappedDishes = fetchedDishes
-            .filter(d => d.available !== false && d.isVeg !== false)
-            .map(d => toViewDish(d, fetchedCategories))
-          setAllDishes(mappedDishes)
-        }
-      } catch {
-        // Handled cleanly inside menuService
-      } finally {
-        if (isMounted) setIsLoadingMenu(false)
+      if (Array.isArray(fetchedCategories)) {
+        setCategories(fetchedCategories.map((fc, idx) => toViewCategory(fc, idx)))
       }
-    }
 
-    loadDynamicData()
-    return () => {
-      isMounted = false
+      if (Array.isArray(fetchedDishes)) {
+        const mappedDishes = fetchedDishes
+          .filter(d => d.available !== false && d.isVeg !== false)
+          .map(d => toViewDish(d, fetchedCategories))
+        setAllDishes(mappedDishes)
+      }
+    } catch (err: any) {
+      setMenuError(err?.message || 'Unable to reach live kitchen menu. Please try again.')
+    } finally {
+      setIsLoadingMenu(false)
     }
+  }
+
+  useEffect(() => {
+    loadDynamicData()
   }, [])
 
   // Helper map for category lookup
@@ -139,8 +136,8 @@ export default function MenuPreview() {
   // Reusable Single Dish Card Renderer
   const renderDishCard = (dish: Dish, idx: number, parentCategory?: MenuCategory) => {
     const cat = parentCategory || categoryMap.get(dish.categoryId.toLowerCase()) || categories[0]
-    const imageSrc = dish.image?.src || cat?.fallbackImage.src || '/menu/category-paneer.webp'
-    const imageSrcSmall = dish.image?.srcSmall || cat?.fallbackImage.srcSmall || '/menu/category-paneer-sm.webp'
+    const imageSrc = dish.image?.src || cat?.fallbackImage.src || '/brand/logo.webp'
+    const imageSrcSmall = dish.image?.srcSmall || cat?.fallbackImage.srcSmall || '/brand/logo.webp'
     const imageAlt = dish.image?.alt || `${dish.name} — pure vegetarian dining at Hestiia`
     const quantity = getItemQuantity(dish.id)
 
@@ -780,7 +777,7 @@ export default function MenuPreview() {
           )}
         </div>
 
-        {/* Content Render: Skeleton Loader OR View 1 (All Categories Sectioned) OR View 2 (Filtered Grid) */}
+        {/* Content Render: Skeleton Loader OR Error/Empty State OR View 1 (All Categories Sectioned) OR View 2 (Filtered Grid) */}
         {isLoadingMenu ? (
           <div className="menu-dishes-grid" style={{ marginBottom: '56px' }}>
             {Array.from({ length: 8 }).map((_, idx) => (
@@ -803,6 +800,60 @@ export default function MenuPreview() {
                 <div style={{ height: '32px', width: '45%', borderRadius: '6px', backgroundColor: 'rgba(184, 154, 100, 0.15)' }} />
               </div>
             ))}
+          </div>
+        ) : menuError ? (
+          <div
+            style={{
+              padding: '48px 24px',
+              textAlign: 'center',
+              backgroundColor: 'rgba(22, 34, 27, 0.6)',
+              borderRadius: '14px',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              marginBottom: '56px',
+            }}
+          >
+            <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '22px', color: '#F6EFE4', margin: '0 0 8px' }}>
+              Live Menu Temporarily Unavailable
+            </h4>
+            <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.7)', margin: '0 0 18px' }}>
+              {menuError}
+            </p>
+            <button
+              type="button"
+              onClick={loadDynamicData}
+              style={{
+                backgroundColor: 'var(--color-brass)',
+                border: 'none',
+                color: '#16110E',
+                padding: '10px 24px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+              }}
+            >
+              Retry Live Menu
+            </button>
+          </div>
+        ) : allDishes.length === 0 ? (
+          <div
+            style={{
+              padding: '48px 24px',
+              textAlign: 'center',
+              backgroundColor: 'rgba(22, 34, 27, 0.6)',
+              borderRadius: '14px',
+              border: '1px solid rgba(200, 169, 126, 0.2)',
+              marginBottom: '56px',
+            }}
+          >
+            <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '22px', color: '#F6EFE4', margin: '0 0 8px' }}>
+              Kitchen Menu Being Updated
+            </h4>
+            <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.7)', margin: 0 }}>
+              Our chefs are curating today&apos;s fresh pure vegetarian selections. Please check back shortly.
+            </p>
           </div>
         ) : isAllDefaultView ? (
           /* View 1: All Categories rendered together in sequential sections */

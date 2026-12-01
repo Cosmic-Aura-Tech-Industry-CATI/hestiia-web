@@ -6,6 +6,8 @@ import {
   type MenuCategory,
 } from '../types/menu';
 
+const BRAND_FALLBACK_IMAGE = '/brand/logo.webp';
+
 /**
  * Normalizes a string into a URL-friendly slug.
  */
@@ -36,9 +38,8 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
   const rawCompare = Number(raw?.compareAtPrice);
   const compareAtPrice = !isNaN(rawCompare) && rawCompare > price ? rawCompare : undefined;
 
-  const image = typeof raw?.image === 'string' && raw.image.trim()
-    ? raw.image.trim()
-    : '/uploads/menu/default-dish.webp';
+  const rawImg = typeof raw?.image === 'string' ? raw.image.trim() : '';
+  const image = rawImg && !rawImg.includes('default-dish.webp') ? rawImg : BRAND_FALLBACK_IMAGE;
 
   const rawSpice = Number(raw?.spiceLevel);
   const spiceLevel: 1 | 2 | 3 = rawSpice === 2 || rawSpice === 3 ? rawSpice : 1;
@@ -102,8 +103,8 @@ export function toViewCategory(apiCat: ApiCategory, index = 0): MenuCategory {
     order: apiCat.displayOrder || index + 1,
     seoIntro: apiCat.description || `Pure vegetarian ${apiCat.name} crafted fresh daily at Hestiia.`,
     fallbackImage: {
-      src: '/menu/category-paneer.webp',
-      srcSmall: '/menu/category-paneer-sm.webp',
+      src: BRAND_FALLBACK_IMAGE,
+      srcSmall: BRAND_FALLBACK_IMAGE,
       alt: `${apiCat.name} at Hestiia Kanpur`,
       isIllustrative: true,
     },
@@ -112,7 +113,6 @@ export function toViewCategory(apiCat: ApiCategory, index = 0): MenuCategory {
 
 /**
  * Centralized Mapper: Converts ApiFoodItem into UI Dish.
- * Eliminates duplicate mapping logic across MenuPreview, SignatureDishes, Cuisines, and DishDetail.
  */
 export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = []): Dish {
   const matchedCat = categories.find(
@@ -123,7 +123,7 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
   );
 
   const catId = matchedCat?.slug || toSlug(apiDish.category) || 'specials';
-  const imageSrc = apiDish.image || '/uploads/menu/default-dish.webp';
+  const imageSrc = apiDish.image || BRAND_FALLBACK_IMAGE;
 
   return {
     id: apiDish.id,
@@ -140,14 +140,12 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
     spiceLevel: apiDish.spiceLevel || 1,
     popular: Boolean(apiDish.isSignature),
     tags: apiDish.isSignature ? ['pure-veg', 'signature'] : ['pure-veg'],
-    image: imageSrc
-      ? {
-          src: imageSrc,
-          srcSmall: imageSrc,
-          alt: `${apiDish.name} - pure vegetarian dining at Hestiia`,
-          isIllustrative: false,
-        }
-      : null,
+    image: {
+      src: imageSrc,
+      srcSmall: imageSrc,
+      alt: `${apiDish.name} - pure vegetarian dining at Hestiia`,
+      isIllustrative: imageSrc === BRAND_FALLBACK_IMAGE,
+    },
     seo: {
       title: `${apiDish.name} - Pure Veg at Hestiia Kanpur`,
       metaDescription: apiDish.description || `${apiDish.name} at Hestiia Restaurant Kanpur`,
@@ -166,73 +164,61 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
   };
 }
 
+/**
+ * Server-side direct fetch helper for Next.js SSR, Metadata & Sitemap.
+ * Uses BACKEND_URL directly on server with 60s ISR revalidation.
+ */
+export async function fetchLiveMenuServer(): Promise<ApiFoodItem[]> {
+  const defaultBackend =
+    process.env.NODE_ENV === 'production'
+      ? 'https://api.hestiiarestaurant.com'
+      : 'http://localhost:5000';
+  const backendOrigin = (process.env.BACKEND_URL || defaultBackend).replace(/\/$/, '');
+
+  try {
+    const res = await fetch(`${backendOrigin}/api/menu`, {
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (data?.success && Array.isArray(data.dishes)) {
+      return data.dishes.map((d: any, idx: number) => cleanApiFoodItem(d, idx));
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 export const menuService = {
   /**
-   * Fetch live available dishes from MongoDB backend.
-   * Lazy-loads static fallback ONLY if backend is unreachable.
+   * Fetch live available dishes from MongoDB backend (Zero static dummy fallback).
    */
   getDishes: async (params?: { category?: string; search?: string }): Promise<ApiFoodItem[]> => {
-    try {
-      const query = new URLSearchParams();
-      if (params?.category) query.set('category', params.category);
-      if (params?.search) query.set('search', params.search);
+    const query = new URLSearchParams();
+    if (params?.category) query.set('category', params.category);
+    if (params?.search) query.set('search', params.search);
 
-      const qs = query.toString() ? `?${query.toString()}` : '';
-      const res = await ApiClient.get<{ success: boolean; dishes: any[] }>(`/menu${qs}`);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const res = await ApiClient.get<{ success: boolean; dishes: any[] }>(`/menu${qs}`);
 
-      if (res?.success && Array.isArray(res.dishes)) {
-        return res.dishes.map((d, idx) => cleanApiFoodItem(d, idx));
-      }
-      throw new Error('Unexpected response format from /menu');
-    } catch {
-      // Lazy fallback: keeps menu.ts out of initial client bundle
-      const { DISHES } = await import('../content/menu');
-      return DISHES.map((d, index) => ({
-        id: d.id,
-        name: d.name,
-        slug: d.slug,
-        category: d.categoryId,
-        description: d.description,
-        fullDescription: d.detail?.story,
-        price: d.price,
-        compareAtPrice: undefined,
-        image: d.image?.srcSmall || d.image?.src || '',
-        isVeg: true,
-        isSignature: d.popular,
-        spiceLevel: (d.spiceLevel as 1 | 2 | 3) || 1,
-        preparationTime: '15-20 mins',
-        ingredients: d.detail?.ingredients || [],
-        chefNote: undefined,
-        available: true,
-        displayOrder: index,
-      }));
+    if (res?.success && Array.isArray(res.dishes)) {
+      return res.dishes.map((d, idx) => cleanApiFoodItem(d, idx));
     }
+    return [];
   },
 
   /**
-   * Fetch active categories from MongoDB backend.
-   * Lazy-loads static fallback ONLY if backend is unreachable.
+   * Fetch active categories from MongoDB backend (Zero static dummy fallback).
    */
   getCategories: async (): Promise<ApiCategory[]> => {
-    try {
-      const res = await ApiClient.get<{ success: boolean; categories: any[] }>('/categories');
-      if (res?.success && Array.isArray(res.categories)) {
-        return res.categories
-          .map((c, idx) => cleanApiCategory(c, idx))
-          .filter((c) => c.isActive !== false);
-      }
-      throw new Error('Unexpected response format from /categories');
-    } catch {
-      const { MENU_CATEGORIES } = await import('../content/menu');
-      return MENU_CATEGORIES.map((c) => ({
-        id: c.id,
-        name: c.name,
-        slug: c.id,
-        description: c.seoIntro,
-        displayOrder: c.order,
-        isActive: true,
-      }));
+    const res = await ApiClient.get<{ success: boolean; categories: any[] }>('/categories');
+    if (res?.success && Array.isArray(res.categories)) {
+      return res.categories
+        .map((c, idx) => cleanApiCategory(c, idx))
+        .filter((c) => c.isActive !== false);
     }
+    return [];
   },
 
   /**
