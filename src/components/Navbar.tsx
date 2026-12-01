@@ -4,16 +4,18 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, ArrowUpRight, Phone, MessageSquare, Navigation, Calendar, ShoppingBag } from 'lucide-react'
+import { Menu, X, ArrowUpRight, Phone, MessageSquare, Navigation, Calendar, ShoppingBag, Heart } from 'lucide-react'
 import Magnet from './reactbits/Magnet'
 import { NAV_LINKS, MOBILE_NAV_LINKS } from '../content/navigation'
 import { RESTAURANT } from '../content/restaurant'
 import { useCart } from '../context/CartContext'
+import { useWishlist } from '../context/WishlistContext'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { totalItemCount, openCart } = useCart()
+  const { totalItems: wishlistCount } = useWishlist()
 
   const pathname = usePathname()
   const drawerRef = useRef<HTMLDivElement>(null)
@@ -178,11 +180,54 @@ export default function Navbar() {
             </ul>
           </nav>
 
-          {/* Actions: Cart Icon, Magnet Button, Mobile Hamburger */}
+          {/* Actions: Wishlist, Cart Icon, Magnet Button, Mobile Hamburger */}
           <div
             className="navbar__action"
             style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}
           >
+            {/* Saved Dishes Wishlist Link */}
+            <Link
+              href="/wishlist"
+              aria-label={`Saved Dishes (${wishlistCount} items)`}
+              title="Saved Dishes"
+              style={{
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '40px',
+                height: '40px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(22, 34, 27, 0.7)',
+                border: '1px solid rgba(200, 169, 126, 0.25)',
+                color: 'var(--color-text-inverse)',
+                textDecoration: 'none',
+              }}
+            >
+              <Heart size={17} color={wishlistCount > 0 ? '#FB7185' : 'currentColor'} fill={wishlistCount > 0 ? '#FB7185' : 'none'} />
+              {wishlistCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    backgroundColor: '#FB7185',
+                    color: '#0D1411',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+
             {/* Interactive Cart Button */}
             <button
               onClick={openCart}

@@ -9,6 +9,7 @@ import ShinyText from '../reactbits/ShinyText'
 import Magnet from '../reactbits/Magnet'
 import ClickSpark from '../reactbits/ClickSpark'
 import TapScale from '../reactbits/TapScale'
+import WishlistButton from '../ui/WishlistButton'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './signature-dishes.css'
@@ -298,15 +299,32 @@ export default function SignatureDishes() {
                         </div>
                       </div>
 
-                      {/* Price Badge with drawing underline on hover */}
+                      {/* Price Badge + Wishlist Button */}
                       <div
                         style={{
                           position: 'absolute',
                           top: '12px',
                           right: '12px',
                           zIndex: 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
                         }}
                       >
+                        <WishlistButton
+                          menuItemId={dish.id}
+                          dish={{
+                            menu_item_id: dish.id,
+                            name: dish.name,
+                            slug: dish.slug,
+                            description: dish.description,
+                            price: dish.price,
+                            image: imgSrc,
+                            category: dish.categoryId,
+                            available: true,
+                            isVeg: true,
+                          }}
+                        />
                         <div className="dish-card__price-badge">
                           <span>₹{dish.price}</span>
                           <span className="dish-card__price-underline" />

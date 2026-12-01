@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, Home, Phone, Clock, ChefHat, Truck, AlertCircle, RefreshCw } from 'lucide-react'
+import { CheckCircle2, Home, Phone, Clock, ChefHat, Truck, AlertCircle, RefreshCw, FileText } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
@@ -381,6 +381,26 @@ export default function OrderSuccess() {
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', justifyContent: 'center' }}>
+                <Link
+                  href={`/invoice/${encodeURIComponent(order.invoiceNumber || order.orderNumber)}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px 22px',
+                    borderRadius: '8px',
+                    backgroundColor: 'rgba(184, 154, 100, 0.16)',
+                    border: '1px solid rgba(184, 154, 100, 0.5)',
+                    color: 'var(--color-brass)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  <FileText size={15} />
+                  <span>View / Print Tax Invoice</span>
+                </Link>
+
                 <Link
                   href="/"
                   style={{

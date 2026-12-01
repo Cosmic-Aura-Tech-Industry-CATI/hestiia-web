@@ -23,6 +23,7 @@ import { InstagramIcon } from '../components/icons/InstagramIcon'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
 import { contactService } from '../services/contact.service'
+import { tablesService } from '../services/tables.service'
 import type {
   CreateBookingDto,
   BookingConfirmationDetails,
@@ -31,6 +32,7 @@ import type {
   CreateContactInquiryDto,
   ContactInquiryResponse,
   ContactSubject,
+  PublicTableZoneSummary,
 } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
@@ -50,6 +52,15 @@ export default function Contact() {
   }, [searchParams])
 
   // 1. Table Reservation State
+  const [tableZones, setTableZones] = useState<PublicTableZoneSummary[]>([])
+
+  useEffect(() => {
+    tablesService
+      .getZones()
+      .then((res) => setTableZones(res.zones || []))
+      .catch(() => {})
+  }, [])
+
   const [formData, setFormData] = useState<CreateBookingDto>(() => ({
     customerName: '',
     phone: '',
@@ -366,6 +377,36 @@ export default function Contact() {
                     <p style={{ fontSize: '14px', lineHeight: 1.6, color: 'rgba(246, 239, 228, 0.75)', margin: 0 }}>
                       Fill in your details below for prompt seating confirmation by our table host.
                     </p>
+
+                    {tableZones.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
+                        {tableZones.map((z) => (
+                          <button
+                            key={z.zone}
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                specialRequests: prev.specialRequests
+                                  ? prev.specialRequests
+                                  : `Preferred zone: ${z.zone}`,
+                              }))
+                            }
+                            style={{
+                              padding: '5px 11px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(184, 154, 100, 0.1)',
+                              border: '1px solid rgba(184, 154, 100, 0.28)',
+                              color: '#F6EFE4',
+                              fontSize: '11px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {z.zone} · <strong style={{ color: 'var(--color-brass)' }}>{z.availableTables}/{z.tableCount} avail</strong>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
               {submittedBooking ? (

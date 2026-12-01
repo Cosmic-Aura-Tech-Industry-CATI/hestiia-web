@@ -8,6 +8,7 @@ import PageClosingCta from '../components/PageClosingCta'
 import { type Dish, type MenuCategory } from '../types/menu'
 import { Sparkles, ArrowLeft, ShieldCheck, Plus, Minus, ShoppingBag, Check, Star, MessageSquareQuote } from 'lucide-react'
 import { useCart } from '../context/CartContext'
+import WishlistButton from '../components/ui/WishlistButton'
 import { reviewsService } from '../services/reviews.service'
 import { menuService } from '../services/menu.service'
 import type { ReviewItem } from '../types/api'
@@ -398,6 +399,23 @@ export default function DishDetail() {
                     </>
                   )}
                 </button>
+
+                <WishlistButton
+                  menuItemId={dish.id}
+                  dish={{
+                    menu_item_id: dish.id,
+                    name: dish.name,
+                    slug: dish.slug,
+                    description: dish.description,
+                    price: dish.price,
+                    image: typeof dish.image === 'string' ? dish.image : dish.image?.src || '',
+                    category: dish.categoryId,
+                    available: true,
+                    isVeg: true,
+                  }}
+                  size="md"
+                  showLabel
+                />
 
                 {currentInCart > 0 && (
                   <button

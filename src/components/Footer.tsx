@@ -176,6 +176,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/wishlist" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
+                  Saved Dishes &amp; Favorites
+                </Link>
+              </li>
+              <li>
                 <Link href="/gallery" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
                   Ambience & Food Gallery
                 </Link>
@@ -191,8 +196,18 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/loyalty" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
+                  Hestiia Loyalty Club
+                </Link>
+              </li>
+              <li>
                 <Link href="/reviews" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
                   Guest Reviews
+                </Link>
+              </li>
+              <li>
+                <Link href="/events" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
+                  Events Showcase &amp; Booking
                 </Link>
               </li>
               <li>
