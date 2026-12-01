@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import DishDetailView from '../../../views/DishDetail'
-import { DISHES } from '../../../content/menu'
+import { fetchLiveMenuServer } from '../../../services/menu.service'
 import BreadcrumbJsonLd from '../../../components/seo/BreadcrumbJsonLd'
 
 const BASE_URL = 'https://hestiiarestaurant.com'
 
-export function generateStaticParams() {
-  return DISHES.map((dish) => ({ slug: dish.slug }))
+export const dynamicParams = true
+
+export async function generateStaticParams() {
+  const dishes = await fetchLiveMenuServer()
+  return dishes.map((dish) => ({ slug: dish.slug }))
 }
 
 export async function generateMetadata({
@@ -15,16 +18,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const dish = DISHES.find((d) => d.slug === slug || d.id === slug)
+  const dishes = await fetchLiveMenuServer()
+  const dish = dishes.find((d) => d.slug === slug || d.id === slug)
 
   if (!dish) {
     return {
-      title: 'Dish Not Found | Hestiia Restaurant Kanpur',
+      title: 'Dish Details | Hestiia Restaurant Kanpur',
       description: 'Explore pure vegetarian dishes at Hestiia Restaurant Kanpur.',
     }
   }
 
-  const imageUrl = dish.image?.src ? `${BASE_URL}${dish.image.src}` : `${BASE_URL}/brand/logo.webp`
+  const rawImg = dish.image || '/brand/logo.webp'
+  const imageUrl = rawImg.startsWith('http') ? rawImg : `${BASE_URL}${rawImg}`
 
   return {
     title: `${dish.name} — Pure Vegetarian Kanpur | Hestiia Restaurant`,
@@ -59,15 +64,19 @@ export default async function DishDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const dish = DISHES.find((d) => d.slug === slug || d.id === slug)
+  const dishes = await fetchLiveMenuServer()
+  const dish = dishes.find((d) => d.slug === slug || d.id === slug)
+
+  const rawImg = dish?.image || ''
+  const resolvedImage = rawImg ? (rawImg.startsWith('http') ? rawImg : `${BASE_URL}${rawImg}`) : undefined
 
   const dishJsonLd = dish
     ? {
         '@context': 'https://schema.org',
         '@type': 'MenuItem',
         name: dish.name,
-        description: dish.detail?.story || dish.description,
-        image: dish.image?.src ? `${BASE_URL}${dish.image.src}` : undefined,
+        description: dish.fullDescription || dish.description,
+        image: resolvedImage,
         suitableForDiet: 'https://schema.org/VegetarianDiet',
         offers: {
           '@type': 'Offer',

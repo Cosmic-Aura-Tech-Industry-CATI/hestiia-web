@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
-import { DISHES } from '../content/menu'
+import { fetchLiveMenuServer } from '../services/menu.service'
 
 const BASE_URL = 'https://hestiiarestaurant.com'
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date()
+  const dishes = await fetchLiveMenuServer()
 
   // Static core routes
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -112,12 +113,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ]
 
-  // Dynamic routes for all 193 pure vegetarian dishes
-  const dishRoutes: MetadataRoute.Sitemap = DISHES.map((dish) => ({
+  // Dynamic routes for live pure vegetarian dishes
+  const dishRoutes: MetadataRoute.Sitemap = dishes.map((dish) => ({
     url: `${BASE_URL}/menu/${dish.slug}`,
     lastModified: currentDate,
     changeFrequency: 'weekly',
-    priority: dish.popular ? 0.85 : 0.75,
+    priority: dish.isSignature ? 0.85 : 0.75,
   }))
 
   return [...staticRoutes, ...dishRoutes]

@@ -1,25 +1,27 @@
 import type { NextConfig } from 'next'
 
-const backendOrigin = (process.env.BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '')
+const defaultBackend =
+  process.env.NODE_ENV === 'production'
+    ? 'https://api.hestiiarestaurant.com'
+    : 'http://localhost:5000'
+
+const backendOrigin = (process.env.BACKEND_URL || defaultBackend).replace(/\/$/, '')
 
 const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
   async rewrites() {
-    if (process.env.BACKEND_URL || process.env.NODE_ENV === 'development') {
-      return [
-        {
-          source: '/api/:path*',
-          destination: `${backendOrigin}/api/:path*`,
-        },
-        {
-          source: '/uploads/:path*',
-          destination: `${backendOrigin}/uploads/:path*`,
-        },
-      ]
-    }
-    return []
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${backendOrigin}/api/:path*`,
+      },
+      {
+        source: '/uploads/:path*',
+        destination: `${backendOrigin}/uploads/:path*`,
+      },
+    ]
   },
 }
 
