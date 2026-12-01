@@ -12,11 +12,8 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async rewrites() {
+    // /api/* is handled by src/app/api/[...path]/route.ts to strip browser Origin headers and avoid CORS 500s
     return [
-      {
-        source: '/api/:path*',
-        destination: `${backendOrigin}/api/:path*`,
-      },
       {
         source: '/uploads/:path*',
         destination: `${backendOrigin}/uploads/:path*`,
