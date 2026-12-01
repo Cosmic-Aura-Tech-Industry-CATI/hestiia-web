@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useCart } from '../context/CartContext'
+import WishlistButton from './ui/WishlistButton'
 import FlowingMenu, { type FlowingMenuItem } from './reactbits/FlowingMenu'
 import {
   MENU_GROUPS,
@@ -259,22 +260,38 @@ export default function MenuPreview() {
               )}
             </div>
 
-            {cat && (
-              <span
-                style={{
-                  fontSize: '10px',
-                  fontFamily: 'var(--font-sans)',
-                  color: 'rgba(246, 239, 228, 0.9)',
-                  backgroundColor: 'rgba(14, 22, 18, 0.85)',
-                  border: '1px solid rgba(200, 169, 126, 0.3)',
-                  padding: '3px 8px',
-                  borderRadius: '12px',
-                  whiteSpace: 'nowrap',
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {cat && (
+                <span
+                  style={{
+                    fontSize: '10px',
+                    fontFamily: 'var(--font-sans)',
+                    color: 'rgba(246, 239, 228, 0.9)',
+                    backgroundColor: 'rgba(14, 22, 18, 0.85)',
+                    border: '1px solid rgba(200, 169, 126, 0.3)',
+                    padding: '3px 8px',
+                    borderRadius: '12px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {cat.name}
+                </span>
+              )}
+              <WishlistButton
+                menuItemId={dish.id}
+                dish={{
+                  menu_item_id: dish.id,
+                  name: dish.name,
+                  slug: dish.slug,
+                  description: dish.description,
+                  price: dish.price,
+                  image: imageSrc,
+                  category: cat?.name || dish.categoryId,
+                  available: true,
+                  isVeg: true,
                 }}
-              >
-                {cat.name}
-              </span>
-            )}
+              />
+            </div>
           </div>
 
           {/* Portion Tag */}
