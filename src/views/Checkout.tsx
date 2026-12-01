@@ -736,7 +736,7 @@ export default function Checkout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '20px',
+            padding: '16px',
           }}
         >
           <div
@@ -744,207 +744,288 @@ export default function Checkout() {
               backgroundColor: '#0E1612',
               border: '1.5px solid var(--color-brass)',
               borderRadius: '16px',
-              padding: '32px 28px',
-              maxWidth: '460px',
+              maxWidth: '660px',
               width: '100%',
-              textAlign: 'center',
-              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.7)',
+              maxHeight: '92vh',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.75)',
               position: 'relative',
             }}
           >
-            <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '50%', backgroundColor: 'rgba(184, 154, 100, 0.15)', marginBottom: '12px' }}>
-              <QrCode size={36} color="var(--color-brass)" />
-            </div>
-
-            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', color: '#F6EFE4', margin: '0 0 6px' }}>
-              Scan & Pay with Any UPI
-            </h3>
-            <p style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.75)', margin: '0 0 16px' }}>
-              Order <strong style={{ color: 'var(--color-brass)' }}>#{pendingUpiOrder.orderNumber}</strong> has been registered with our kitchen.
-            </p>
-
-            <div style={{ backgroundColor: '#fff', padding: '12px', borderRadius: '12px', display: 'inline-block', margin: '0 auto 16px', boxShadow: '0 4px 16px rgba(0,0,0,0.4)' }}>
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(
-                  `upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`
-                )}`}
-                alt="Scan to pay via UPI"
-                style={{ width: '200px', height: '200px', display: 'block' }}
-              />
-            </div>
-
-            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-brass)', marginBottom: '12px' }}>
-              Amount: ₹{pendingUpiOrder.grandTotal}
-            </div>
-
-            {/* UPI ID Copy Box */}
+            {/* Sticky Modal Header */}
             <div
               style={{
+                padding: '18px 24px 14px',
+                borderBottom: '1px solid rgba(184, 154, 100, 0.16)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '8px 14px',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(184, 154, 100, 0.25)',
-                borderRadius: '8px',
-                marginBottom: '16px',
-                fontSize: '13px',
+                gap: '12px',
+                flexWrap: 'wrap',
               }}
             >
-              <span style={{ color: 'rgba(246, 239, 228, 0.85)' }}>UPI ID: <strong>7880840622@upi</strong></span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    padding: '9px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(184, 154, 100, 0.15)',
+                    border: '1px solid rgba(184, 154, 100, 0.3)',
+                  }}
+                >
+                  <QrCode size={22} color="var(--color-brass)" />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', color: '#F6EFE4', margin: 0, lineHeight: 1.2 }}>
+                    Scan &amp; Pay with Any UPI
+                  </h3>
+                  <p style={{ fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', margin: '3px 0 0' }}>
+                    Order <strong style={{ color: 'var(--color-brass)' }}>#{pendingUpiOrder.orderNumber}</strong> registered with our kitchen
+                  </p>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(184, 154, 100, 0.14)',
+                  border: '1px solid rgba(184, 154, 100, 0.3)',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  color: 'var(--color-brass-light)',
+                }}
+              >
+                ₹{pendingUpiOrder.grandTotal}
+              </div>
+            </div>
+
+            {/* Scrollable Modal Body */}
+            <div
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                padding: '20px 24px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))',
+                  gap: '20px',
+                  alignItems: 'start',
+                }}
+              >
+                {/* Left Column: QR Code, UPI ID & Quick App Link */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+                  <div
+                    style={{
+                      backgroundColor: '#fff',
+                      padding: '10px',
+                      borderRadius: '12px',
+                      display: 'inline-block',
+                      marginBottom: '12px',
+                      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                    }}
+                  >
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(
+                        `upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`
+                      )}`}
+                      alt="Scan to pay via UPI"
+                      style={{ width: '164px', height: '164px', display: 'block' }}
+                    />
+                  </div>
+
+                  {/* UPI ID Copy Box */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%',
+                      padding: '8px 12px',
+                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(184, 154, 100, 0.25)',
+                      borderRadius: '8px',
+                      marginBottom: '10px',
+                      fontSize: '12px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span style={{ color: 'rgba(246, 239, 228, 0.85)' }}>
+                      UPI: <strong>7880840622@upi</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText('7880840622@upi')
+                        setCopiedUpi(true)
+                        setTimeout(() => setCopiedUpi(false), 2000)
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: copiedUpi ? '#4ADE80' : 'var(--color-brass)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {copiedUpi ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+
+                  {/* 1-Click Pay for Mobile Devices */}
+                  <a
+                    href={`upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(184, 154, 100, 0.14)',
+                      border: '1px solid var(--color-brass)',
+                      color: 'var(--color-brass)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <Smartphone size={15} />
+                    <span>Open GPay / PhonePe / Paytm</span>
+                  </a>
+                </div>
+
+                {/* Right Column: Optional UTR Reference & Screenshot Upload */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'left' }}>
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        color: 'rgba(246, 239, 228, 0.82)',
+                        marginBottom: '6px',
+                        fontWeight: 500,
+                      }}
+                    >
+                      UPI UTR / Reference (Optional if paying at doorstep)
+                    </label>
+                    <input
+                      type="text"
+                      value={upiUtrInput}
+                      onChange={(e) => {
+                        setUpiUtrInput(e.target.value)
+                        setUpiSubmitError(null)
+                      }}
+                      placeholder="e.g., 432198765432"
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: '#121D17',
+                        border: '1px solid rgba(184, 154, 100, 0.35)',
+                        color: '#F6EFE4',
+                        fontSize: '13px',
+                        fontFamily: 'monospace',
+                        boxSizing: 'border-box',
+                        outline: 'none',
+                      }}
+                    />
+                    {upiSubmitError && (
+                      <div style={{ fontSize: '11px', color: '#FCA5A5', marginTop: '5px' }}>
+                        {upiSubmitError}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Optional UPI Payment Proof Dropzone */}
+                  <div>
+                    <ImageUploadDropzone
+                      compact={true}
+                      label="Payment Screenshot / Receipt (Optional)"
+                      helperText="JPEG or PNG proof up to 5 MB"
+                      onFileSelected={handleProofSelected}
+                      isUploading={isUploadingProof}
+                      uploadedUrl={paymentProofUrl}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sticky Modal Footer CTA */}
+            <div
+              style={{
+                padding: '14px 24px 18px',
+                borderTop: '1px solid rgba(184, 154, 100, 0.16)',
+                backgroundColor: '#0C130F',
+              }}
+            >
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText('7880840622@upi')
-                  setCopiedUpi(true)
-                  setTimeout(() => setCopiedUpi(false), 2000)
+                disabled={isSubmittingUtr}
+                onClick={async () => {
+                  const cleanUtr = upiUtrInput.trim()
+                  if (cleanUtr) {
+                    setIsSubmittingUtr(true)
+                    setUpiSubmitError(null)
+                    try {
+                      await paymentsService.submitManualUpi({
+                        orderId: pendingUpiOrder.id || pendingUpiOrder._id || pendingUpiOrder.orderNumber,
+                        orderNumber: pendingUpiOrder.orderNumber,
+                        upiUtr: cleanUtr,
+                      })
+                    } catch (err: any) {
+                      setUpiSubmitError(err?.message || 'Invalid UTR number. Please verify and try again.')
+                      setIsSubmittingUtr(false)
+                      return
+                    }
+                    setIsSubmittingUtr(false)
+                  }
+                  setIsUpiModalOpen(false)
+                  router.push(`/order-success/${pendingUpiOrder.orderNumber}`)
                 }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: copiedUpi ? '#4ADE80' : 'var(--color-brass)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                }}
-              >
-                {copiedUpi ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
-              </button>
-            </div>
-
-            {/* 1-Click Pay for Mobile Devices */}
-            <a
-              href={`upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                width: '100%',
-                padding: '12px',
-                borderRadius: '8px',
-                backgroundColor: 'rgba(184, 154, 100, 0.15)',
-                border: '1px solid var(--color-brass)',
-                color: 'var(--color-brass)',
-                fontSize: '13px',
-                fontWeight: 700,
-                textDecoration: 'none',
-                marginBottom: '14px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <Smartphone size={16} />
-              <span>Open Google Pay / PhonePe / Paytm</span>
-            </a>
-
-            {/* Optional UPI UTR Reference Input */}
-            <div style={{ textAlign: 'left', marginBottom: '12px' }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '12px',
-                  color: 'rgba(246, 239, 228, 0.78)',
-                  marginBottom: '6px',
-                }}
-              >
-                UPI Transaction Reference / 12-Digit UTR (Optional if paying at doorstep)
-              </label>
-              <input
-                type="text"
-                value={upiUtrInput}
-                onChange={(e) => {
-                  setUpiUtrInput(e.target.value)
-                  setUpiSubmitError(null)
-                }}
-                placeholder="e.g., 432198765432"
                 style={{
                   width: '100%',
-                  padding: '10px 12px',
+                  padding: '13px 16px',
                   borderRadius: '8px',
-                  backgroundColor: '#0E1612',
-                  border: '1px solid rgba(184, 154, 100, 0.35)',
-                  color: '#F6EFE4',
+                  background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
+                  border: 'none',
+                  color: '#16110E',
                   fontSize: '13px',
-                  fontFamily: 'monospace',
-                  boxSizing: 'border-box',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  cursor: isSubmittingUtr ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 16px rgba(184, 154, 100, 0.3)',
                 }}
-              />
-              {upiSubmitError && (
-                <div style={{ fontSize: '11px', color: '#FCA5A5', marginTop: '5px' }}>
-                  {upiSubmitError}
-                </div>
-              )}
+              >
+                <span>
+                  {isSubmittingUtr
+                    ? 'Submitting UTR...'
+                    : upiUtrInput.trim()
+                      ? 'Submit UTR & Track Order'
+                      : 'I Have Paid / Pay at Counter · Track Order'}
+                </span>
+                <ArrowRight size={16} />
+              </button>
             </div>
-
-            {/* Optional UPI Payment Proof Dropzone */}
-            <div style={{ textAlign: 'left', marginBottom: '14px' }}>
-              <ImageUploadDropzone
-                compact={true}
-                label="Attach Payment Screenshot / UTR Receipt (Optional)"
-                helperText="JPEG or PNG transaction proof up to 5 MB"
-                onFileSelected={handleProofSelected}
-                isUploading={isUploadingProof}
-                uploadedUrl={paymentProofUrl}
-              />
-            </div>
-
-            {/* Track Order Confirmation */}
-            <button
-              type="button"
-              disabled={isSubmittingUtr}
-              onClick={async () => {
-                const cleanUtr = upiUtrInput.trim()
-                if (cleanUtr) {
-                  setIsSubmittingUtr(true)
-                  setUpiSubmitError(null)
-                  try {
-                    await paymentsService.submitManualUpi({
-                      orderId: pendingUpiOrder.id || pendingUpiOrder._id || pendingUpiOrder.orderNumber,
-                      orderNumber: pendingUpiOrder.orderNumber,
-                      upiUtr: cleanUtr,
-                    })
-                  } catch (err: any) {
-                    setUpiSubmitError(err?.message || 'Invalid UTR number. Please verify and try again.')
-                    setIsSubmittingUtr(false)
-                    return
-                  }
-                  setIsSubmittingUtr(false)
-                }
-                setIsUpiModalOpen(false)
-                router.push(`/order-success/${pendingUpiOrder.orderNumber}`)
-              }}
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
-                border: 'none',
-                color: '#16110E',
-                fontSize: '13px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                cursor: isSubmittingUtr ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 16px rgba(184, 154, 100, 0.3)',
-              }}
-            >
-              <span>
-                {isSubmittingUtr
-                  ? 'Submitting UTR...'
-                  : upiUtrInput.trim()
-                    ? 'Submit UTR & Track Order'
-                    : 'I Have Paid / Pay at Counter · Track Order'}
-              </span>
-              <ArrowRight size={16} />
-            </button>
           </div>
         </div>
       )}
