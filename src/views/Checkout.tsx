@@ -26,6 +26,7 @@ import { loyaltyService } from '../services/loyalty.service'
 import { paymentsService } from '../services/payments.service'
 import { pricingService } from '../services/pricing.service'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
+import { saveRecentOrder } from '../utils/recentOrders'
 import type { CreateOrderDto, ServiceabilityCheckResult, LoyaltyProfileResponse, BillQuoteBreakdown } from '../types/api'
 
 export default function Checkout() {
@@ -194,9 +195,10 @@ export default function Checkout() {
       const res = await ordersService.createOrder(payload)
 
       if (res.success && res.order) {
-        // Resilient session storage for order tracking
+        // Resilient session + local storage for order tracking
         try {
           sessionStorage.setItem(`last_placed_order_${res.order.orderNumber}`, JSON.stringify(res.order))
+          saveRecentOrder(res.order.orderNumber, res.order.grandTotal)
         } catch {
           // storage error ignored
         }

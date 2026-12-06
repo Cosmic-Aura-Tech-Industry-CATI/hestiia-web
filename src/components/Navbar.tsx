@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, ArrowUpRight, Phone, MessageSquare, Navigation, Calendar, ShoppingBag, Heart } from 'lucide-react'
+import { Menu, X, ArrowUpRight, Phone, MessageSquare, Navigation, Calendar, ShoppingBag, Heart, PackageSearch } from 'lucide-react'
 import Magnet from './reactbits/Magnet'
 import { NAV_LINKS, MOBILE_NAV_LINKS } from '../content/navigation'
 import { RESTAURANT } from '../content/restaurant'
@@ -134,7 +134,7 @@ export default function Navbar() {
 
           {/* Desktop Nav Links (Route-based with Next Link) */}
           <nav className="navbar__links" aria-label="Primary Navigation">
-            <ul style={{ display: 'flex', alignItems: 'center', gap: '26px', listStyle: 'none', margin: 0, padding: 0 }}>
+            <ul style={{ display: 'flex', alignItems: 'center', gap: '20px', listStyle: 'none', margin: 0, padding: 0 }}>
               {NAV_LINKS.map(link => {
                 // Menu is active on /menu and /menu/*
                 const isActive =
@@ -154,6 +154,7 @@ export default function Navbar() {
                         fontWeight: 500,
                         letterSpacing: '0.08em',
                         textTransform: 'uppercase',
+                        whiteSpace: 'nowrap',
                         color: isActive ? 'var(--color-brass)' : 'rgba(246, 239, 228, 0.8)',
                         textDecoration: 'none',
                         transition: 'color 0.2s ease',
@@ -180,11 +181,40 @@ export default function Navbar() {
             </ul>
           </nav>
 
-          {/* Actions: Wishlist, Cart Icon, Magnet Button, Mobile Hamburger */}
+          {/* Actions: Track Order, Wishlist, Cart Icon, Magnet Button, Mobile Hamburger */}
           <div
             className="navbar__action"
             style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}
           >
+            {/* Track Order / My Orders Link */}
+            <Link
+              href="/track-order"
+              aria-label="Track Your Order"
+              title="Track Order / My Orders"
+              style={{
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '40px',
+                height: '40px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(22, 34, 27, 0.7)',
+                border:
+                  pathname.startsWith('/track-order') || pathname.startsWith('/order-success')
+                    ? '1px solid var(--color-brass)'
+                    : '1px solid rgba(200, 169, 126, 0.25)',
+                color:
+                  pathname.startsWith('/track-order') || pathname.startsWith('/order-success')
+                    ? 'var(--color-brass)'
+                    : 'var(--color-text-inverse)',
+                textDecoration: 'none',
+                transition: 'border-color 0.2s, color 0.2s',
+              }}
+            >
+              <PackageSearch size={17} />
+            </Link>
+
             {/* Saved Dishes Wishlist Link */}
             <Link
               href="/wishlist"

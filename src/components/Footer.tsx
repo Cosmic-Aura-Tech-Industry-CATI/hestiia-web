@@ -206,11 +206,6 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/events" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
-                  Events Showcase &amp; Booking
-                </Link>
-              </li>
-              <li>
                 <Link href="/party" className="footer-link-slide" style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', textDecoration: 'none' }}>
                   Parties & Private Dining
                 </Link>
