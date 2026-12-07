@@ -9,10 +9,19 @@ export const pricingService = {
     pincode?: string;
     loyaltyPointsToRedeem?: number;
   }): Promise<BillQuoteBreakdown> => {
-    return ApiClient.post<BillQuoteBreakdown>('/customer/pricing/calculate', payload);
+    return ApiClient.post<BillQuoteBreakdown>('/pricing/calculate', payload);
   },
 
   getPublicRules: async () => {
-    return ApiClient.get<{ success?: boolean; count: number; rules: any[] }>('/customer/pricing/rules');
+    return ApiClient.get<{ success?: boolean; count: number; rules: any[] }>('/pricing/rules');
+  },
+
+  getTaxEstimate: async (subtotal?: number) => {
+    const qs = subtotal !== undefined ? `?subtotal=${encodeURIComponent(String(subtotal))}` : '';
+    return ApiClient.get<{ success?: boolean; [key: string]: any }>(`/pricing/tax-estimate${qs}`);
+  },
+
+  getStatus: async () => {
+    return ApiClient.get<{ success?: boolean; status: string; [key: string]: any }>('/pricing/status');
   },
 };

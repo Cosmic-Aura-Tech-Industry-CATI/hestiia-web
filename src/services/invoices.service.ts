@@ -4,7 +4,7 @@ import type { PublicInvoiceResponse } from '../types/api';
 export const invoicesService = {
   getInvoiceDetails: async (identifier: string): Promise<PublicInvoiceResponse> => {
     const res = await ApiClient.get<PublicInvoiceResponse>(
-      `/customer/invoices/${encodeURIComponent(identifier.trim())}`
+      `/invoices/${encodeURIComponent(identifier.trim())}`
     );
     if (res.invoice) {
       res.invoice = {

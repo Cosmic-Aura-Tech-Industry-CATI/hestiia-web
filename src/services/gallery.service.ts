@@ -116,7 +116,7 @@ export const galleryService = {
       }
 
       const qs = params.toString() ? `?${params.toString()}` : '';
-      const res = await ApiClient.get<PublicPhotosApiResponse>(`/gallery${qs}`);
+      const res = await ApiClient.get<PublicPhotosApiResponse>(`/gallery/photos${qs}`);
 
       // Backend returns { success: true, photos: [...] }
       const rawPhotos = res?.photos || (res as any)?.gallery || (res as any)?.data;
@@ -153,7 +153,7 @@ export const galleryService = {
   getPhotoById: async (id: string): Promise<GalleryItem | null> => {
     if (!id) return null;
     try {
-      const res = await ApiClient.get<{ success: boolean; photo: any }>(`/gallery/photos/${id}`);
+      const res = await ApiClient.get<{ success: boolean; photo: any }>(`/gallery/photos/${encodeURIComponent(id)}`);
       if (res?.success && res.photo) {
         return cleanGalleryItem(res.photo);
       }
@@ -161,6 +161,29 @@ export const galleryService = {
     } catch {
       return GALLERY_ITEMS.find((item) => item.id === id) || null;
     }
+  },
+
+  /**
+   * Fetch current guest's uploaded photos (X-Guest-ID)
+   */
+  getMyUploads: async (): Promise<any[]> => {
+    try {
+      const res = await ApiClient.get<{ success?: boolean; uploads?: any[]; photos?: any[]; data?: any[] }>(
+        '/gallery/my-uploads'
+      );
+      return res?.uploads || res?.photos || res?.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * Delete one of the current guest's uploaded photos
+   */
+  deleteMyUpload: async (id: string): Promise<{ success: boolean; message?: string }> => {
+    return ApiClient.delete<{ success: boolean; message?: string }>(
+      `/gallery/my-uploads/${encodeURIComponent(id)}`
+    );
   },
 };
 

@@ -176,7 +176,7 @@ export async function fetchLiveMenuServer(): Promise<ApiFoodItem[]> {
   const backendOrigin = (process.env.BACKEND_URL || defaultBackend).replace(/\/$/, '');
 
   try {
-    const res = await fetch(`${backendOrigin}/api/menu`, {
+    const res = await fetch(`${backendOrigin}/api/v1/menu`, {
       next: { revalidate: 60 },
     });
     if (!res.ok) return [];

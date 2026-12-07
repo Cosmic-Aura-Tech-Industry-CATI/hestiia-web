@@ -254,6 +254,21 @@ export const offersService = {
       };
     }
   },
+
+  getOfferByCode: async (code: string): Promise<Offer | null> => {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return null;
+    try {
+      const res = await ApiClient.get<{ success?: boolean; offer?: any }>(`/offers/${encodeURIComponent(cleanCode)}`);
+      return res?.offer ? cleanOfferItem(res.offer) : null;
+    } catch {
+      return FALLBACK_OFFERS.find((o) => o.code === cleanCode) || null;
+    }
+  },
+
+  getStatus: async () => {
+    return ApiClient.get<{ success?: boolean; status: string; [key: string]: any }>('/offers/status');
+  },
 };
 
 export default offersService;
