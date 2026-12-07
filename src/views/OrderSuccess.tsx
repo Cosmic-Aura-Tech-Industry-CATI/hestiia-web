@@ -9,16 +9,22 @@ import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { ordersService } from '../services/orders.service'
 import { deliveryService } from '../services/delivery.service'
+import { getRecentOrders, saveRecentOrder, type RecentOrderSummary } from '../utils/recentOrders'
 import type { OrderResponse, DeliveryTracking } from '../types/api'
 
 export default function OrderSuccess() {
   const params = useParams<{ orderNumber?: string }>()
   const orderNumber = Array.isArray(params?.orderNumber) ? params.orderNumber[0] : params?.orderNumber
   const [searchInput, setSearchInput] = useState('')
+  const [recentOrders, setRecentOrders] = useState<RecentOrderSummary[]>([])
   const [order, setOrder] = useState<OrderResponse | null>(null)
   const [deliveryTracking, setDeliveryTracking] = useState<DeliveryTracking | null>(null)
   const [loading, setLoading] = useState(Boolean(orderNumber))
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setRecentOrders(getRecentOrders())
+  }, [])
 
   const fetchOrder = (num: string) => {
     setLoading(true)
@@ -41,6 +47,7 @@ export default function OrderSuccess() {
       .then((res) => {
         if (res.success && res.order) {
           setOrder(res.order)
+          setRecentOrders(saveRecentOrder(res.order.orderNumber, res.order.grandTotal))
           setError(null)
         } else {
           setOrder((prev) => {
@@ -167,6 +174,55 @@ export default function OrderSuccess() {
                   Track
                 </button>
               </form>
+
+              {recentOrders.length > 0 && (
+                <div style={{ marginTop: '22px', paddingTop: '18px', borderTop: '1px solid rgba(184, 154, 100, 0.16)' }}>
+                  <p
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: 'rgba(246, 239, 228, 0.65)',
+                      margin: '0 0 10px',
+                    }}
+                  >
+                    Your Recent Orders
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px' }}>
+                    {recentOrders.map((item) => (
+                      <button
+                        key={item.orderNumber}
+                        type="button"
+                        onClick={() => {
+                          setSearchInput(item.orderNumber)
+                          fetchOrder(item.orderNumber)
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 14px',
+                          borderRadius: '999px',
+                          backgroundColor: '#0E1612',
+                          border: '1px solid rgba(200, 169, 126, 0.35)',
+                          color: 'var(--color-brass-light)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>#{item.orderNumber}</span>
+                        {typeof item.grandTotal === 'number' && (
+                          <span style={{ color: 'rgba(246, 239, 228, 0.65)', fontWeight: 500 }}>
+                            · ₹{item.grandTotal.toFixed(0)}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
