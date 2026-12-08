@@ -19,7 +19,7 @@ export const FALLBACK_OFFERS: Offer[] = [
     discountValue: 10,
     maxDiscountAmount: 150,
     minOrderValue: 299,
-    applicableFulfillment: ['delivery', 'dine-in', 'pickup'],
+    applicableFulfillment: ['delivery', 'pickup'],
     displayOnBanner: true,
     bannerText: 'Use code WELCOME10 for 10% off on your dining order!',
     isActive: true,
@@ -35,7 +35,7 @@ export const FALLBACK_OFFERS: Offer[] = [
     discountValue: 20,
     maxDiscountAmount: 300,
     minOrderValue: 999,
-    applicableFulfillment: ['delivery', 'dine-in', 'pickup'],
+    applicableFulfillment: ['delivery', 'pickup'],
     displayOnBanner: true,
     bannerText: 'Royal Feast: 20% OFF on orders above ₹999 with code HESTIIA20',
     isActive: true,
@@ -50,7 +50,7 @@ export const FALLBACK_OFFERS: Offer[] = [
     discountType: 'fixed',
     discountValue: 100,
     minOrderValue: 699,
-    applicableFulfillment: ['delivery', 'dine-in', 'pickup'],
+    applicableFulfillment: ['delivery', 'pickup'],
     displayOnBanner: false,
     isActive: true,
     usedCount: 0,
@@ -96,10 +96,10 @@ export function cleanOfferItem(raw: any, fallbackIndex = 0): Offer {
       ? Math.max(0, Number(raw.maxDiscountAmount))
       : undefined;
 
-  let applicableFulfillment: OfferFulfillmentType[] = ['delivery', 'dine-in', 'pickup'];
+  let applicableFulfillment: OfferFulfillmentType[] = ['delivery', 'pickup'];
   if (Array.isArray(raw.applicableFulfillment) && raw.applicableFulfillment.length > 0) {
     const valid = raw.applicableFulfillment.filter((f: any) =>
-      ['delivery', 'dine-in', 'pickup'].includes(String(f).toLowerCase())
+      ['delivery', 'pickup'].includes(String(f).toLowerCase())
     ) as OfferFulfillmentType[];
     if (valid.length > 0) applicableFulfillment = valid;
   }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
 import '../styles/global.css'
 import AppShell from '../components/AppShell'
+import { RESTAURANT } from '../content/restaurant'
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -111,7 +112,7 @@ const structuredDataGraph = {
       url: BASE_URL,
       logo: `${BASE_URL}/brand/logo.webp`,
       image: `${BASE_URL}/gallery/dining-hall-perspective.webp`,
-      telephone: '+917880840622',
+      telephone: RESTAURANT.phones.map((p) => p.e164),
       email: 'info@hestiia.com',
       priceRange: '₹₹',
       currenciesAccepted: 'INR',

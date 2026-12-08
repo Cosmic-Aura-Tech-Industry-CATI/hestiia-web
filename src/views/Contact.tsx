@@ -160,7 +160,7 @@ export default function Contact() {
           restaurantDetails: {
             name: 'Hestiia Restaurant & Fine Dine',
             tagline: 'Pure Vegetarian Culinary Sanctuary',
-            phone: '078808 40622',
+            phone: RESTAURANT.phone.display,
             address: '1-B, Ram Puram, Shyam Nagar',
             city: 'Kanpur, Uttar Pradesh 208013',
             landmark: 'Opp. PAC Morh, Shyam Nagar',
@@ -774,7 +774,7 @@ export default function Contact() {
                   </p>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                     <a
-                      href={`https://wa.me/917880840622?text=${encodeURIComponent(
+                      href={`${RESTAURANT.whatsapp.chatUrl}?text=${encodeURIComponent(
                         `Hello Hestiia Banquet Team, I have submitted a celebration inquiry for ${submittedPartyInquiry.customerName} (${submittedPartyInquiry.eventType}, ${submittedPartyInquiry.guestCount} guests). Please share custom banquet menus and packages.`
                       )}`}
                       target="_blank"
@@ -1450,27 +1450,30 @@ export default function Contact() {
 
               {/* Quick Actions (Call & WhatsApp) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
-                <a
-                  href={`tel:${RESTAURANT.phone.e164}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    padding: '12px',
-                    borderRadius: '8px',
-                    backgroundColor: 'rgba(184, 154, 100, 0.15)',
-                    border: '1px solid rgba(184, 154, 100, 0.35)',
-                    color: 'var(--color-brass)',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  <Phone size={16} />
-                  <span>Call Table Manager ({RESTAURANT.phone.display})</span>
-                </a>
+                {RESTAURANT.phones.map((p, idx) => (
+                  <a
+                    key={p.e164}
+                    href={`tel:${p.e164}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(184, 154, 100, 0.15)',
+                      border: '1px solid rgba(184, 154, 100, 0.35)',
+                      color: 'var(--color-brass)',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Phone size={16} />
+                    <span>{idx === 0 ? `Call Table Manager (${p.display})` : `Alternate Desk (${p.display})`}</span>
+                  </a>
+                ))}
 
                 <a
                   href={RESTAURANT.whatsapp.chatUrl}
