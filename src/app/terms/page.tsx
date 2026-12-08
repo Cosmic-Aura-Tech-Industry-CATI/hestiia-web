@@ -3,8 +3,8 @@ import TermsView from '../../views/Terms'
 import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd'
 
 export const metadata: Metadata = {
-  title: 'Terms of Service | Hestiia Restaurant Kanpur',
-  description: 'Official dining, online reservation, and website terms of service for Hestiia Restaurant Kanpur.',
+  title: 'Terms & Conditions | Hestiia Restaurant Kanpur',
+  description: 'Party booking terms and conditions for Hestiia Restaurant, Shyam Nagar, Kanpur.',
   alternates: {
     canonical: '/terms',
   },
