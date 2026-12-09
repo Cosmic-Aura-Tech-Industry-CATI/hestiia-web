@@ -350,13 +350,14 @@ export default function Party() {
 
           <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '12.5px', color: 'rgba(246, 239, 228, 0.7)' }}>
             Direct Banquet Desk:{' '}
-            <a href="tel:+917880840622" style={{ color: 'var(--color-brass-light)', textDecoration: 'none', fontWeight: 600 }}>
-              7880840622
-            </a>{' '}
-            •{' '}
-            <a href="tel:+918739094433" style={{ color: 'var(--color-brass-light)', textDecoration: 'none', fontWeight: 600 }}>
-              8739094433
-            </a>
+            {RESTAURANT.phones.map((p, idx) => (
+              <span key={p.e164}>
+                {idx > 0 && ' • '}
+                <a href={`tel:${p.e164}`} style={{ color: 'var(--color-brass-light)', textDecoration: 'none', fontWeight: 600 }}>
+                  {p.display}
+                </a>
+              </span>
+            ))}
           </div>
         </div>
 
@@ -446,7 +447,7 @@ export default function Party() {
 
                 <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                   <a
-                    href={`https://wa.me/917880840622?text=${encodeURIComponent(
+                    href={`${RESTAURANT.whatsapp.chatUrl}?text=${encodeURIComponent(
                       `Hello Hestiia Banquet Team, I have submitted a celebration inquiry (#${submittedInquiry.id || 'Web'}) for ${submittedInquiry.customerName} (${submittedInquiry.eventType}, ${submittedInquiry.guestCount} guests, Date: ${submittedInquiry.preferredDate}${submittedInquiry.budgetRange ? `, Package/Budget: ${submittedInquiry.budgetRange}` : ''}). Please confirm availability.`
                     )}`}
                     target="_blank"
@@ -781,27 +782,31 @@ export default function Party() {
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
-              <a
-                href={`tel:${RESTAURANT.phone.e164}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '12px 22px',
-                  backgroundColor: 'var(--color-brass)',
-                  color: '#0D1411',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontFamily: 'var(--font-sans)',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  textDecoration: 'none',
-                }}
-              >
-                <Phone size={15} />
-                <span>Call {RESTAURANT.phone.display}</span>
-              </a>
+              {RESTAURANT.phones.map((p, idx) => (
+                <a
+                  key={p.e164}
+                  href={`tel:${p.e164}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px 22px',
+                    backgroundColor: idx === 0 ? 'var(--color-brass)' : 'transparent',
+                    color: idx === 0 ? '#0D1411' : 'var(--color-brass-light)',
+                    border: idx === 0 ? 'none' : '1px solid rgba(200, 169, 126, 0.45)',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    fontFamily: 'var(--font-sans)',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <Phone size={15} />
+                  <span>Call {p.display}</span>
+                </a>
+              ))}
 
               <a
                 href={RESTAURANT.whatsapp.chatUrl}

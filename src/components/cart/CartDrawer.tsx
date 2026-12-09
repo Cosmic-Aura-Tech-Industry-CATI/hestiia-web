@@ -362,11 +362,9 @@ export const CartDrawer: React.FC = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                     <span>
                       Delivery Charge{' '}
-                      {fulfillmentType !== 'delivery' && (
-                        <small style={{ color: 'var(--color-brass)' }}>
-                          ({fulfillmentType === 'pickup' ? 'Pickup' : 'Dine-In'})
-                        </small>
-                      )}
+                      <small style={{ color: 'var(--color-brass)' }}>
+                        ({fulfillmentType === 'pickup' ? 'Pickup' : 'Delivery'})
+                      </small>
                     </span>
                     <span>{deliveryCharge === 0 ? <strong style={{ color: '#4ADE80' }}>FREE</strong> : `₹${deliveryCharge}`}</span>
                   </div>

@@ -1,3 +1,5 @@
+import { RESTAURANT } from './restaurant'
+
 export const PARTY_TERMS: string[] = [
   'Maximum Party timing allow 4 hours.',
   'Closing party hall timing 11:00 pm.',
@@ -10,7 +12,7 @@ export const PARTY_TERMS: string[] = [
   'Children above 7 Years of age will be counted in the plate.',
 ]
 
-export const TERMS_CONTACT = [
-  { display: '7880840622', tel: '+917880840622' },
-  { display: '8739094433', tel: '+918739094433' },
-] as const
+export const TERMS_CONTACT = RESTAURANT.phones.map((p) => ({
+  display: p.display,
+  tel: p.e164,
+}))

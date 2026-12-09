@@ -11,6 +11,7 @@ import Magnet from './reactbits/Magnet'
 import TapScale from './reactbits/TapScale'
 import { InstagramIcon } from './icons/InstagramIcon'
 import { RESTAURANT } from '../content/restaurant'
+import DimisiCredit from './footer/DimisiCredit'
 import './footer.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -61,7 +62,7 @@ export default function Footer() {
         <ScrollFloat text="HESTIIA" />
       </div>
 
-      <div className="container" style={{ paddingBottom: '48px' }}>
+      <div className="container">
         <div
           ref={gridRef}
           style={{
@@ -385,16 +386,18 @@ export default function Footer() {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Phone size={14} color="var(--color-brass)" style={{ flexShrink: 0 }} />
-                <a
-                  href={`tel:${RESTAURANT.phone.e164}`}
-                  className="footer-link-slide"
-                  style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none' }}
-                >
-                  {RESTAURANT.phone.display}
-                </a>
-              </div>
+              {RESTAURANT.phones.map((p) => (
+                <div key={p.e164} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Phone size={14} color="var(--color-brass)" style={{ flexShrink: 0 }} />
+                  <a
+                    href={`tel:${p.e164}`}
+                    className="footer-link-slide"
+                    style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none' }}
+                  >
+                    {p.display}
+                  </a>
+                </div>
+              ))}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <MessageSquare size={14} color="#25D366" style={{ flexShrink: 0 }} />
@@ -504,9 +507,12 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Copyright notice */}
-        <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '11px', color: 'rgba(246, 239, 228, 0.35)' }}>
-          © {YEAR} Hestiia Restaurant. All rights reserved. · Pure Vegetarian Dining · Shyam Nagar, Kanpur
+        {/* Copyright & DIMISI credit strip */}
+        <div className="footer-credit-strip">
+          <div className="footer-copyright">
+            © {YEAR} Hestiia Restaurant. All rights reserved.
+          </div>
+          <DimisiCredit />
         </div>
       </div>
     </footer>

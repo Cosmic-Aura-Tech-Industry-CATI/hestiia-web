@@ -61,7 +61,7 @@ export function cleanCartResponse(raw: any): ServerCart | null {
 
   const rawFulfillment = String(cartObj.fulfillmentType || 'delivery').toLowerCase();
   const fulfillmentType: CartFulfillmentType =
-    rawFulfillment === 'dine-in' || rawFulfillment === 'pickup' ? rawFulfillment : 'delivery';
+    rawFulfillment === 'pickup' ? 'pickup' : 'delivery';
 
   const subtotal = Number(cartObj.subtotal) || 0;
   const taxAmount = Number(cartObj.taxAmount) || 0;
@@ -181,7 +181,7 @@ export const cartService = {
   },
 
   /**
-   * 6. Switch Fulfillment Type ('delivery' | 'dine-in' | 'pickup')
+   * 6. Switch Fulfillment Type ('delivery' | 'pickup')
    * PATCH /api/cart/fulfillment
    */
   updateFulfillment: async (

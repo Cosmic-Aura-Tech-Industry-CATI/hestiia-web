@@ -12,8 +12,9 @@ async function proxyRequest(
   context: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await context.params
-  const targetPath = path.join('/')
-  const targetUrl = `${backendOrigin}/api/${targetPath}${req.nextUrl.search}`
+  const rawPath = path.join('/')
+  const versionedPath = rawPath.startsWith('v1/') || rawPath === 'v1' ? rawPath : `v1/${rawPath}`
+  const targetUrl = `${backendOrigin}/api/${versionedPath}${req.nextUrl.search}`
 
   // Forward essential headers WITHOUT browser Origin/Host so backend CORS never rejects same-origin proxy calls
   const forwardHeaders = new Headers()

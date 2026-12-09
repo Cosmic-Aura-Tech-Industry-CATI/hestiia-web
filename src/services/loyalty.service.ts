@@ -31,4 +31,8 @@ export const loyaltyService = {
   }): Promise<RedeemVoucherResponse> => {
     return ApiClient.post<RedeemVoucherResponse>('/loyalty/vouchers/redeem', payload);
   },
+
+  getStatus: async () => {
+    return ApiClient.get<{ success?: boolean; status: string; [key: string]: any }>('/loyalty/status');
+  },
 };

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import ContactView from '../../views/Contact'
 import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd'
+import { RESTAURANT } from '../../content/restaurant'
 
 export const metadata: Metadata = {
   title: 'Visit & Reserve a Table | Contact Details | Hestiia Restaurant Kanpur',
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Visit & Reserve a Table | Hestiia Restaurant Kanpur',
-    description: '1-B, Ram Puram, Above Jawed Habib, Shyam Nagar, Kanpur. Call +91 78808 40622.',
+    description: `1-B, Ram Puram, Above Jawed Habib, Shyam Nagar, Kanpur. Call ${RESTAURANT.phone.intlDisplay} / ${RESTAURANT.phoneSecondary.intlDisplay}.`,
     url: 'https://hestiiarestaurant.com/contact',
   },
 }

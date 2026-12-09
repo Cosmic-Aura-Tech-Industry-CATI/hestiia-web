@@ -2,8 +2,18 @@ import { ApiClient } from './apiClient';
 import type { WishlistResponse } from '../types/api';
 
 export const wishlistService = {
+  getSession: async () => {
+    return ApiClient.get<{ success?: boolean; guestId?: string }>('/wishlist/session');
+  },
+
   getWishlist: async (): Promise<WishlistResponse> => {
-    return ApiClient.get<WishlistResponse>('/customer/wishlist');
+    return ApiClient.get<WishlistResponse>('/wishlist');
+  },
+
+  checkStatus: async (menuItemId: string) => {
+    return ApiClient.get<{ success?: boolean; inWishlist: boolean }>(
+      `/wishlist/items/${encodeURIComponent(menuItemId)}/status`
+    );
   },
 
   addItem: async (menuItemId: string) => {
@@ -12,7 +22,7 @@ export const wishlistService = {
       alreadyExists?: boolean;
       totalItems?: number;
       message?: string;
-    }>(`/customer/wishlist/items/${encodeURIComponent(menuItemId)}`, {});
+    }>(`/wishlist/items/${encodeURIComponent(menuItemId)}`, {});
   },
 
   removeItem: async (menuItemId: string) => {
@@ -20,10 +30,10 @@ export const wishlistService = {
       success?: boolean;
       totalItems?: number;
       message?: string;
-    }>(`/customer/wishlist/items/${encodeURIComponent(menuItemId)}`);
+    }>(`/wishlist/items/${encodeURIComponent(menuItemId)}`);
   },
 
   clearWishlist: async () => {
-    return ApiClient.delete<{ success?: boolean; message?: string }>('/customer/wishlist');
+    return ApiClient.delete<{ success?: boolean; message?: string }>('/wishlist');
   },
 };
