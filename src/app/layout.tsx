@@ -113,7 +113,7 @@ const structuredDataGraph = {
       logo: `${BASE_URL}/brand/logo.webp`,
       image: `${BASE_URL}/gallery/dining-hall-perspective.webp`,
       telephone: RESTAURANT.phones.map((p) => p.e164),
-      email: 'info@hestiia.com',
+      email: RESTAURANT.email,
       priceRange: '₹₹',
       currenciesAccepted: 'INR',
       paymentAccepted: 'Cash, UPI, Credit Card, Debit Card',
@@ -172,6 +172,7 @@ const structuredDataGraph = {
       ],
       sameAs: [
         'https://www.instagram.com/hestiiarestaurant/',
+        'https://www.facebook.com/share/1AWTBcCFwS/',
         'https://www.google.com/maps?cid=1346206616332675805',
         'https://www.zomato.com/kanpur/hestiia-restaurant-shyam-nagar',
         'https://www.swiggy.com/restaurants/hestiia-restaurant-shyam-nagar-koramangala-kanpur-1240905/dineout',

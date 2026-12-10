@@ -98,7 +98,7 @@ export const RESTAURANT: RestaurantInfo = {
     display: '078808 40622',
     chatUrl: 'https://wa.me/917880840622',
   },
-  email: 'info@hestiia.com',
+  email: 'hestiiarestaurant@gmail.com',
   hours: {
     status: 'confirmed',
     displayText: 'Daily 11:00 to 23:00',
@@ -111,7 +111,7 @@ export const RESTAURANT: RestaurantInfo = {
   ],
   social: {
     instagram: 'https://www.instagram.com/hestiiarestaurant/',
-    facebook: null,
+    facebook: 'https://www.facebook.com/share/1AWTBcCFwS/',
   },
   platforms: {
     googleMaps: 'https://www.google.com/maps?cid=1346206616332675805',

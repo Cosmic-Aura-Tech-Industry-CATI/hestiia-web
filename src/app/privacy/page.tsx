@@ -4,7 +4,8 @@ import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | Hestiia Restaurant Kanpur',
-  description: 'Guest privacy policy and data security standards for Hestiia Restaurant Kanpur.',
+  description:
+    'How Hestiia Restaurant in Shyam Nagar, Kanpur collects, uses and protects your personal information when you order, book a table or contact us.',
   alternates: {
     canonical: '/privacy',
   },

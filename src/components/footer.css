@@ -63,40 +63,99 @@
   }
 }
 
-/* Footer DIMISI Credit & Bottom Strip */
-.footer-credit-strip {
-  margin-top: 20px;
+/* Footer Legal, Socials & Bottom Strip */
+.footer-legal-row {
   padding-top: 24px;
+  border-top: 1px solid rgba(184, 154, 100, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.footer-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: rgba(246, 239, 228, 0.6);
+}
+
+.footer-legal-link {
+  color: rgba(246, 239, 228, 0.6);
+  text-decoration: none;
+}
+
+.footer-social-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footer-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgba(184, 154, 100, 0.35);
+  color: var(--color-brass);
+  background-color: transparent;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+.footer-social-btn:active {
+  transform: scale(0.96);
+}
+
+.footer-social-btn:focus-visible {
+  outline: 2px solid var(--color-brass, #C8A97E);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .footer-social-btn:hover {
+    border-color: var(--color-brass);
+    background-color: rgba(184, 154, 100, 0.12);
+    color: var(--color-text-inverse);
+    transform: translateY(-2px);
+  }
+}
+
+.footer-credit-strip {
+  margin-top: 16px;
+  padding-top: 20px;
   padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(184, 154, 100, 0.1);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 16px;
+  gap: 14px;
 }
 
-.footer-copyright {
+.footer-copyright,
+.dimisi-credit-label {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
-  color: rgba(246, 239, 228, 0.55);
-}
-
-.dimisi-credit {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  line-height: 1;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: rgba(246, 239, 228, 0.6);
 }
 
 .dimisi-credit-label {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: rgba(246, 239, 228, 0.55);
   white-space: nowrap;
 }
 
@@ -104,9 +163,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   min-height: 44px;
   padding: 4px 0;
   border-radius: var(--radius-sm, 4px);
+  text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -117,20 +178,32 @@
 
 .dimisi-credit-logo {
   display: block;
-  height: 34px;
+  height: 26px;
   width: auto;
   opacity: 1;
-  transition: transform 200ms ease, filter 200ms ease;
+  transition: opacity 200ms ease, transform 200ms ease;
 }
 
 @media (hover: hover) {
   .dimisi-credit-link:hover .dimisi-credit-logo {
+    opacity: 1;
     transform: translateY(-1px);
-    filter: drop-shadow(0 2px 8px rgba(200, 169, 126, 0.35));
   }
 }
 
 @media (min-width: 768px) {
+  .footer-legal-row {
+    flex-direction: row;
+  }
+
+  .footer-legal-links {
+    justify-content: flex-start;
+  }
+
+  .footer-social-row {
+    justify-content: flex-end;
+  }
+
   .footer-credit-strip {
     flex-direction: row;
     justify-content: space-between;
@@ -139,13 +212,14 @@
     padding-bottom: 20px;
   }
 
-  .footer-copyright,
-  .dimisi-credit-label {
-    font-size: 15px;
-  }
-
   .dimisi-credit-logo {
-    height: 40px;
-    margin-right: -13.5px;
+    margin-right: -8.8px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dimisi-credit-logo {
+    height: 30px;
+    margin-right: -10px;
   }
 }
