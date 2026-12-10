@@ -20,13 +20,7 @@
   }
 
   .party-form-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .party-form-grid-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   }
 }
 
@@ -170,12 +164,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
   min-height: 48px;
   padding: 2px 4px;
   border-radius: 10px;
   background-color: var(--color-bg-dark, #0D1411);
   border: 1px solid rgba(200, 169, 126, 0.3);
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .party-stepper:focus-visible {
@@ -188,7 +185,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
+  flex-shrink: 0;
+  width: 40px;
+  min-width: 40px;
   min-height: 44px;
   border-radius: 8px;
   color: var(--color-brass, #C8A97E);
@@ -217,12 +216,17 @@
 }
 
 .party-stepper-value {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 500;
   color: var(--color-text-inverse, #F7F4EE);
   white-space: nowrap;
-  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
 }
 
 /* ThemedSelect (Combobox + Listbox + Mobile Bottom Sheet) */

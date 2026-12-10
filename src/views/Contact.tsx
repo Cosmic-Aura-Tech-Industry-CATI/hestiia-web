@@ -41,7 +41,6 @@ import './party-form.css'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
 import { contactService } from '../services/contact.service'
-import { tablesService } from '../services/tables.service'
 import type {
   CreateBookingDto,
   BookingConfirmationDetails,
@@ -50,7 +49,6 @@ import type {
   CreateContactInquiryDto,
   ContactInquiryResponse,
   ContactSubject,
-  PublicTableZoneSummary,
 } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
@@ -70,15 +68,6 @@ export default function Contact() {
   }, [searchParams])
 
   // 1. Table Reservation State
-  const [tableZones, setTableZones] = useState<PublicTableZoneSummary[]>([])
-
-  useEffect(() => {
-    tablesService
-      .getZones()
-      .then((res) => setTableZones(res.zones || []))
-      .catch(() => {})
-  }, [])
-
   const [formData, setFormData] = useState<CreateBookingDto>(() => ({
     customerName: '',
     phone: '',
@@ -413,7 +402,7 @@ export default function Contact() {
                   }}
                 >
                   <UtensilsCrossed size={15} />
-                  <span>Table (1–8)</span>
+                  <span>Table (1–15)</span>
                 </button>
 
                 <button
@@ -506,36 +495,6 @@ export default function Contact() {
                     <p style={{ fontSize: '14px', lineHeight: 1.6, color: 'rgba(246, 239, 228, 0.75)', margin: 0 }}>
                       Fill in your details below for prompt seating confirmation by our table host.
                     </p>
-
-                    {tableZones.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
-                        {tableZones.map((z) => (
-                          <button
-                            key={z.zone}
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                specialRequests: prev.specialRequests
-                                  ? prev.specialRequests
-                                  : `Preferred zone: ${z.zone}`,
-                              }))
-                            }
-                            style={{
-                              padding: '5px 11px',
-                              borderRadius: '999px',
-                              backgroundColor: 'rgba(184, 154, 100, 0.1)',
-                              border: '1px solid rgba(184, 154, 100, 0.28)',
-                              color: '#F6EFE4',
-                              fontSize: '11px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {z.zone} · <strong style={{ color: 'var(--color-brass)' }}>{z.availableTables}/{z.tableCount} avail</strong>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
               {submittedBooking ? (
@@ -759,11 +718,15 @@ export default function Contact() {
                           boxSizing: 'border-box',
                         }}
                       >
-                        <option value="2 Guests">2 Guests (Couple Table)</option>
-                        <option value="4 Guests">4 Guests (Family Table)</option>
-                        <option value="6 Guests">6 Guests (Booth)</option>
-                        <option value="8+ Guests">8+ Guests (Large Table)</option>
-                        <option value="15+ Guests">15+ Guests (Private Area)</option>
+                        {Array.from({ length: 15 }, (_, idx) => {
+                          const count = idx + 1
+                          const label = count === 1 ? '1 Guest' : `${count} Guests`
+                          return (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          )
+                        })}
                       </select>
                     </div>
                   </div>
@@ -991,52 +954,34 @@ export default function Contact() {
                   )}
 
                   {/* Host Name & Contact Phone */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Host / Organizer Name <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                  <div className="party-form-grid-2">
+                    <div className="party-field">
+                      <label htmlFor="contact-party-name" className="party-label">
+                        Host / Organizer Name <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-name"
                         type="text"
                         required
                         placeholder="e.g. Priya Sharma"
                         value={partyFormData.customerName}
                         onChange={(e) => setPartyFormData({ ...partyFormData, customerName: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Contact Phone Number <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                    <div className="party-field">
+                      <label htmlFor="contact-party-phone" className="party-label">
+                        Contact Phone Number <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-phone"
                         type="tel"
                         required
                         placeholder="Enter 10-digit mobile number"
                         value={partyFormData.phone}
                         onChange={(e) => setPartyFormData({ ...partyFormData, phone: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
                   </div>
@@ -1151,23 +1096,14 @@ export default function Contact() {
 
                   {/* Package / Budget Preference */}
                   <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
+                    <label htmlFor="contact-party-budget" className="party-label">
                       Catering Package / Per-Plate Budget Range
                     </label>
                     <select
+                      id="contact-party-budget"
                       value={partyFormData.budgetRange}
                       onChange={(e) => setPartyFormData({ ...partyFormData, budgetRange: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: '#16110E',
-                        border: '1px solid rgba(184, 154, 100, 0.35)',
-                        color: '#F6EFE4',
-                        fontSize: '14px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                      }}
+                      className="party-input"
                     >
                       <option value="₹450 – ₹650 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Classic Pure Veg Feast (₹450 – ₹650 / guest)</option>
                       <option value="₹650 – ₹850 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Royal Banquet Spread (₹650 – ₹850 / guest)</option>
