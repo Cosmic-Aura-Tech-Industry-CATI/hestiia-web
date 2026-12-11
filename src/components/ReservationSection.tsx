@@ -259,11 +259,15 @@ export default function ReservationSection() {
                         outline: 'none',
                       }}
                     >
-                      <option value="2 Guests">2 Guests (Table)</option>
-                      <option value="4 Guests">4 Guests (Family)</option>
-                      <option value="6 Guests">6 Guests (Group)</option>
-                      <option value="8+ Guests">8+ Guests (Celebration)</option>
-                      <option value="15+ Guests">15+ Guests (Private Area)</option>
+                      {Array.from({ length: 15 }, (_, idx) => {
+                        const count = idx + 1
+                        const label = count === 1 ? '1 Guest' : `${count} Guests`
+                        return (
+                          <option key={label} value={label}>
+                            {label}
+                          </option>
+                        )
+                      })}
                     </select>
                   </div>
                 </div>
