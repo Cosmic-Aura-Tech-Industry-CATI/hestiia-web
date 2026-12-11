@@ -274,8 +274,8 @@ export default function Checkout() {
                 <label style={{ display: 'block', fontSize: '13px', color: 'rgba(246, 239, 228, 0.7)', marginBottom: '8px', fontWeight: 500 }}>
                   Order Type / Service
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                  {(['delivery', 'pickup', 'dine-in'] as const).map((type) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                  {(['delivery', 'pickup'] as const).map((type) => (
                     <button
                       key={type}
                       type="button"
@@ -293,7 +293,7 @@ export default function Checkout() {
                         transition: 'all 0.2s',
                       }}
                     >
-                      {type === 'delivery' ? 'Home Delivery' : type === 'pickup' ? 'Takeaway Pickup' : 'Dine-In Pre-order'}
+                      {type === 'delivery' ? 'Home Delivery' : 'Takeaway Pickup'}
                     </button>
                   ))}
                 </div>
@@ -719,7 +719,6 @@ export default function Checkout() {
                 ✓ Freshly made upon order placement<br />
                 {fulfillmentType === 'delivery' && <>✓ Delivered hot in food-grade thermal packaging</>}
                 {fulfillmentType === 'pickup' && <>✓ Freshly packed and ready at the takeaway pickup counter</>}
-                {fulfillmentType === 'dine-in' && <>✓ Freshly prepared for your reserved dining table</>}
               </div>
             </div>
           </div>

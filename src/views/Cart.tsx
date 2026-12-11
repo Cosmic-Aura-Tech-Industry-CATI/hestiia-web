@@ -492,8 +492,8 @@ export default function Cart() {
                   <span style={{ display: 'block', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(246, 239, 228, 0.65)', marginBottom: '8px', fontWeight: 600 }}>
                     Order Service Type
                   </span>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-                    {(['delivery', 'pickup', 'dine-in'] as const).map((type) => (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
+                    {(['delivery', 'pickup'] as const).map((type) => (
                       <button
                         key={type}
                         type="button"
@@ -510,7 +510,7 @@ export default function Cart() {
                           color: fulfillmentType === type ? '#16110E' : 'rgba(246, 239, 228, 0.8)',
                         }}
                       >
-                        {type === 'delivery' ? 'Delivery' : type === 'pickup' ? 'Pickup' : 'Dine-In'}
+                        {type === 'delivery' ? 'Delivery' : 'Pickup'}
                       </button>
                     ))}
                   </div>

@@ -8,6 +8,7 @@ import PageClosingCta from '../components/PageClosingCta'
 import { OFFERS_CONFIG } from '../content/offers'
 import { RESTAURANT } from '../content/restaurant'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
+import { FacebookIcon } from '../components/icons/FacebookIcon'
 import { promotionsService, cleanPromotionItem } from '../services/promotions.service'
 import type { Promotion } from '../types/api'
 
@@ -145,32 +146,61 @@ export default function Offers() {
                 We regularly introduce festive thali celebrations, holiday banquets, and weekday dining treats. Follow our official Instagram page to be the first to know about new perks and flash dining discounts.
               </p>
 
-              {RESTAURANT.social.instagram && (
-                <a
-                  href={RESTAURANT.social.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '13px 26px',
-                    borderRadius: '8px',
-                    backgroundColor: 'var(--color-brass)',
-                    color: '#0D1411',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    letterSpacing: '0.04em',
-                    textDecoration: 'none',
-                    boxShadow: '0 4px 16px rgba(184, 154, 100, 0.25)',
-                    transition: 'transform 0.2s ease',
-                  }}
-                >
-                  <InstagramIcon size={16} />
-                  <span>Follow @hestiiarestaurant on Instagram</span>
-                </a>
-              )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center' }}>
+                {RESTAURANT.social.instagram && (
+                  <a
+                    href={RESTAURANT.social.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '13px 26px',
+                      borderRadius: '8px',
+                      backgroundColor: 'var(--color-brass)',
+                      color: '#0D1411',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      letterSpacing: '0.04em',
+                      textDecoration: 'none',
+                      boxShadow: '0 4px 16px rgba(184, 154, 100, 0.25)',
+                      transition: 'transform 0.2s ease',
+                    }}
+                  >
+                    <InstagramIcon size={16} />
+                    <span>Follow @hestiiarestaurant on Instagram</span>
+                  </a>
+                )}
+
+                {RESTAURANT.social.facebook && (
+                  <a
+                    href={RESTAURANT.social.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '13px 26px',
+                      borderRadius: '8px',
+                      backgroundColor: 'var(--color-brass)',
+                      color: '#0D1411',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      letterSpacing: '0.04em',
+                      textDecoration: 'none',
+                      boxShadow: '0 4px 16px rgba(184, 154, 100, 0.25)',
+                      transition: 'transform 0.2s ease',
+                    }}
+                  >
+                    <FacebookIcon size={16} />
+                    <span>Follow Hestiia on Facebook</span>
+                  </a>
+                )}
+              </div>
             </div>
           ) : (
             /* Active Offers Grid */

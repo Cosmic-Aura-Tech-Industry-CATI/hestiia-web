@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronDown, HelpCircle, ShieldCheck } from 'lucide-react'
 import SplitText from '../reactbits/SplitText'
 import DrawLine from '../reactbits/DrawLine'
+import { RESTAURANT } from '../../content/restaurant'
 
 interface FaqItem {
   question: string
@@ -59,7 +60,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'How can I reserve a table or order food?',
     answer:
-      'You can book a table directly through our website booking form, call our reception at +91 78808 40622, or message us on WhatsApp. Table bookings can also be placed through verified partner apps including District, Zomato Dining, and EazyDiner.',
+      `You can book a table directly through our website booking form, call our reception at ${RESTAURANT.phone.intlDisplay} or ${RESTAURANT.phoneSecondary.intlDisplay}, or message us on WhatsApp. Table bookings can also be placed through verified partner apps including District, Zomato Dining, and EazyDiner.`,
   },
 ]
 

@@ -19,7 +19,7 @@ export const settingsService = {
         address: `${RESTAURANT.address.line1}, ${RESTAURANT.address.locality}, ${RESTAURANT.address.city}`,
         phone: RESTAURANT.phone.e164,
         whatsapp: RESTAURANT.phone.e164,
-        email: 'info@hestiiya.com',
+        email: RESTAURANT.email,
         openingHours: RESTAURANT.hours.displayText,
         timezone: 'Asia/Kolkata',
         currency: 'INR',

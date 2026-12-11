@@ -10,7 +10,9 @@ import ScrollFloat from './reactbits/ScrollFloat'
 import Magnet from './reactbits/Magnet'
 import TapScale from './reactbits/TapScale'
 import { InstagramIcon } from './icons/InstagramIcon'
+import { FacebookIcon } from './icons/FacebookIcon'
 import { RESTAURANT } from '../content/restaurant'
+import DimisiCredit from './footer/DimisiCredit'
 import './footer.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -61,7 +63,7 @@ export default function Footer() {
         <ScrollFloat text="HESTIIA" />
       </div>
 
-      <div className="container" style={{ paddingBottom: '48px' }}>
+      <div className="container">
         <div
           ref={gridRef}
           style={{
@@ -385,16 +387,18 @@ export default function Footer() {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Phone size={14} color="var(--color-brass)" style={{ flexShrink: 0 }} />
-                <a
-                  href={`tel:${RESTAURANT.phone.e164}`}
-                  className="footer-link-slide"
-                  style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none' }}
-                >
-                  {RESTAURANT.phone.display}
-                </a>
-              </div>
+              {RESTAURANT.phones.map((p) => (
+                <div key={p.e164} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Phone size={14} color="var(--color-brass)" style={{ flexShrink: 0 }} />
+                  <a
+                    href={`tel:${p.e164}`}
+                    className="footer-link-slide"
+                    style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none', overflowWrap: 'anywhere' }}
+                  >
+                    {p.display}
+                  </a>
+                </div>
+              ))}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <MessageSquare size={14} color="#25D366" style={{ flexShrink: 0 }} />
@@ -414,54 +418,42 @@ export default function Footer() {
                 <a
                   href={`mailto:${RESTAURANT.email}`}
                   className="footer-link-slide"
-                  style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none' }}
+                  style={{ fontSize: '13px', color: 'var(--color-brass-light)', textDecoration: 'none', overflowWrap: 'anywhere' }}
                 >
                   {RESTAURANT.email}
                 </a>
               </div>
 
               <p style={{ fontSize: '12px', color: 'rgba(246, 239, 228, 0.45)', margin: '4px 0 0' }}>
-                {RESTAURANT.hours.displayText} · {RESTAURANT.priceRange}
+                {RESTAURANT.hours.displayText}
               </p>
             </div>
           </div>
         </div>
 
         {/* 5. Legal Links & Socials */}
-        <div
-          style={{
-            paddingTop: '24px',
-            borderTop: '1px solid rgba(184, 154, 100, 0.1)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-            fontSize: '12px',
-            color: 'rgba(246, 239, 228, 0.5)',
-          }}
-        >
+        <div className="footer-legal-row">
           {/* Legal Pages */}
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-            <Link href="/terms" className="footer-link-slide" style={{ color: 'rgba(246, 239, 228, 0.55)', textDecoration: 'none' }}>
+          <div className="footer-legal-links">
+            <Link href="/terms" className="footer-link-slide footer-legal-link">
               Terms & Conditions
             </Link>
-            <span>·</span>
-            <Link href="/privacy" className="footer-link-slide" style={{ color: 'rgba(246, 239, 228, 0.55)', textDecoration: 'none' }}>
+            <span aria-hidden="true">·</span>
+            <Link href="/privacy" className="footer-link-slide footer-legal-link">
               Privacy Policy
             </Link>
-            <span>·</span>
-            <Link href="/refund-policy" className="footer-link-slide" style={{ color: 'rgba(246, 239, 228, 0.55)', textDecoration: 'none' }}>
+            <span aria-hidden="true">·</span>
+            <Link href="/refund-policy" className="footer-link-slide footer-legal-link">
               Refund Policy
             </Link>
-            <span>·</span>
-            <Link href="/delivery-policy" className="footer-link-slide" style={{ color: 'rgba(246, 239, 228, 0.55)', textDecoration: 'none' }}>
+            <span aria-hidden="true">·</span>
+            <Link href="/delivery-policy" className="footer-link-slide footer-legal-link">
               Delivery Policy
             </Link>
           </div>
 
-          {/* Social Icons (Instagram, Facebook only if set) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Social Icons (Instagram & Facebook) */}
+          <div className="footer-social-row">
             {RESTAURANT.social.instagram && (
               <Magnet strength={0.3} padding={12}>
                 <TapScale scale={0.94}>
@@ -469,23 +461,16 @@ export default function Footer() {
                     href={RESTAURANT.social.instagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Follow Hestiia Restaurant on Instagram"
-                    style={{
-                      color: 'var(--color-brass)',
-                      textDecoration: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
+                    aria-label="Hestiia Restaurant on Instagram"
+                    title="Hestiia Restaurant on Instagram"
+                    className="footer-social-btn"
                   >
-                    <InstagramIcon size={14} />
-                    <span>@hestiiarestaurant</span>
+                    <InstagramIcon size={20} />
                   </a>
                 </TapScale>
               </Magnet>
             )}
 
-            {/* Facebook is only displayed if set (never when null) */}
             {RESTAURANT.social.facebook && (
               <Magnet strength={0.3} padding={12}>
                 <TapScale scale={0.94}>
@@ -493,10 +478,11 @@ export default function Footer() {
                     href={RESTAURANT.social.facebook}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Facebook Page"
-                    style={{ color: 'var(--color-brass)', textDecoration: 'none' }}
+                    aria-label="Hestiia Restaurant on Facebook"
+                    title="Hestiia Restaurant on Facebook"
+                    className="footer-social-btn"
                   >
-                    Facebook
+                    <FacebookIcon size={20} />
                   </a>
                 </TapScale>
               </Magnet>
@@ -504,9 +490,12 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Copyright notice */}
-        <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '11px', color: 'rgba(246, 239, 228, 0.35)' }}>
-          © {YEAR} Hestiia Restaurant. All rights reserved. · Pure Vegetarian Dining · Shyam Nagar, Kanpur
+        {/* Copyright & DIMISI credit strip */}
+        <div className="footer-credit-strip">
+          <div className="footer-copyright">
+            © {YEAR} Hestiia Restaurant. All rights reserved.
+          </div>
+          <DimisiCredit />
         </div>
       </div>
     </footer>

@@ -131,9 +131,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localItems = parsed.items;
           setItems(parsed.items);
           if (parsed.promoCode) setPromoCode(parsed.promoCode);
-          if (parsed.fulfillmentType && ['delivery', 'dine-in', 'pickup'].includes(parsed.fulfillmentType)) {
-            localFulfillment = parsed.fulfillmentType;
-            setFulfillmentTypeState(parsed.fulfillmentType);
+          if (parsed.fulfillmentType) {
+            const normalizedFulfillment: CartFulfillmentType =
+              parsed.fulfillmentType === 'pickup' ? 'pickup' : 'delivery';
+            localFulfillment = normalizedFulfillment;
+            setFulfillmentTypeState(normalizedFulfillment);
           }
         }
       }
@@ -320,7 +322,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     enqueueCartSync(() => cartService.clearCart()).catch(() => {});
   }, [enqueueCartSync]);
 
-  // 7. Update Fulfillment Type ('delivery' | 'dine-in' | 'pickup')
+  // 7. Update Fulfillment Type ('delivery' | 'pickup')
   const setFulfillmentType = useCallback(
     (type: CartFulfillmentType) => {
       setFulfillmentTypeState(type);
@@ -385,7 +387,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Math.round((taxableAmount * TAX_PERCENT) / 100);
   }, [taxableAmount]);
 
-  // Delivery charge applies STRICTLY to Home Delivery; Takeaway & Dine-in are always FREE (₹0)
+  // Delivery charge applies STRICTLY to Home Delivery; Takeaway Pickup is always FREE (₹0)
   const deliveryCharge = useMemo(() => {
     if (subtotal === 0) return 0;
     if (fulfillmentType !== 'delivery') return 0;
@@ -452,7 +454,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
               discountType: result.discountType,
               discountValue: result.discountValue,
               minOrderValue: 0,
-              applicableFulfillment: ['delivery', 'dine-in', 'pickup'],
+              applicableFulfillment: ['delivery', 'pickup'],
               displayOnBanner: false,
               isActive: true,
               usedCount: 0,

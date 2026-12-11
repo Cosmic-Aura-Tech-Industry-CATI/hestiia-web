@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   MapPin,
@@ -15,15 +15,32 @@ import {
   Send,
   UtensilsCrossed,
   PartyPopper,
+  Sun,
+  Building2,
+  Check,
 } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
+import { FacebookIcon } from '../components/icons/FacebookIcon'
+import ThemedSelect from '../components/ui/ThemedSelect'
+import GuestStepper from '../components/ui/GuestStepper'
+import TimeRangeFields from '../components/ui/TimeRangeFields'
+import {
+  EVENT_TYPE_OPTIONS,
+  PARTY_RULES,
+  buildPartySpecialRequirements,
+  formatTime12h,
+  getEventTypeOption,
+  timeToMinutes,
+  validatePartyTiming,
+  type PartyEventTypeValue,
+} from '../content/party'
+import './party-form.css'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
 import { contactService } from '../services/contact.service'
-import { tablesService } from '../services/tables.service'
 import type {
   CreateBookingDto,
   BookingConfirmationDetails,
@@ -32,7 +49,6 @@ import type {
   CreateContactInquiryDto,
   ContactInquiryResponse,
   ContactSubject,
-  PublicTableZoneSummary,
 } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
@@ -52,15 +68,6 @@ export default function Contact() {
   }, [searchParams])
 
   // 1. Table Reservation State
-  const [tableZones, setTableZones] = useState<PublicTableZoneSummary[]>([])
-
-  useEffect(() => {
-    tablesService
-      .getZones()
-      .then((res) => setTableZones(res.zones || []))
-      .catch(() => {})
-  }, [])
-
   const [formData, setFormData] = useState<CreateBookingDto>(() => ({
     customerName: '',
     phone: '',
@@ -79,19 +86,44 @@ export default function Contact() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   // 2. Party & Banquet Inquiry State
-  const [partyFormData, setPartyFormData] = useState<CreatePartyInquiryDto>(() => ({
+  const [partyFormData, setPartyFormData] = useState<{
+    customerName: string
+    phone: string
+    email: string
+    eventType: PartyEventTypeValue
+    preferredDate: string
+    guestCount: number
+    budgetRange: string
+    specialRequirements: string
+  }>(() => ({
     customerName: '',
     phone: '',
     email: '',
     eventType: 'birthday',
-    preferredDate: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-    guestCount: 25,
+    preferredDate: '',
+    guestCount: PARTY_RULES.minGuests,
     budgetRange: '₹500 – ₹750 per guest',
     specialRequirements: '',
   }))
+  const [partyStartTime, setPartyStartTime] = useState('')
+  const [partyEndTime, setPartyEndTime] = useState('')
+  const [partyTodayIso, setPartyTodayIso] = useState('')
+  const [partyStartError, setPartyStartError] = useState<string | undefined>(undefined)
+  const [partyEndError, setPartyEndError] = useState<string | undefined>(undefined)
+  const [partyKittyNoticeMsg, setPartyKittyNoticeMsg] = useState<string | null>(null)
   const [isPartySubmitting, setIsPartySubmitting] = useState(false)
   const [submittedPartyInquiry, setSubmittedPartyInquiry] = useState<PartyInquiryResponse | null>(null)
+  const [submittedPartyMeta, setSubmittedPartyMeta] = useState<{ eventLabel: string; startLabel: string; endLabel: string } | null>(null)
   const [partyErrorMsg, setPartyErrorMsg] = useState<string | null>(null)
+  const contactEventTypeLabelId = useId()
+  const contactGuestLabelId = useId()
+
+  useEffect(() => {
+    const now = new Date()
+    setPartyTodayIso(
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    )
+  }, [])
 
   // 3. General Contact Message State
   const [contactFormData, setContactFormData] = useState<CreateContactInquiryDto>({
@@ -160,7 +192,7 @@ export default function Contact() {
           restaurantDetails: {
             name: 'Hestiia Restaurant & Fine Dine',
             tagline: 'Pure Vegetarian Culinary Sanctuary',
-            phone: '078808 40622',
+            phone: RESTAURANT.phone.display,
             address: '1-B, Ram Puram, Shyam Nagar',
             city: 'Kanpur, Uttar Pradesh 208013',
             landmark: 'Opp. PAC Morh, Shyam Nagar',
@@ -180,19 +212,105 @@ export default function Contact() {
     }
   }
 
+  const handlePartyEventTypeChange = (nextType: PartyEventTypeValue) => {
+    setPartyFormData((prev) => ({ ...prev, eventType: nextType }))
+    setPartyKittyNoticeMsg(null)
+    setPartyStartError(undefined)
+    setPartyEndError(undefined)
+
+    if (nextType === 'kitty_party' && (partyStartTime || partyEndTime)) {
+      const winStart = timeToMinutes(PARTY_RULES.kittyPartyDayWindow.start)
+      const winEnd = timeToMinutes(PARTY_RULES.kittyPartyDayWindow.end)
+      const sMin = partyStartTime ? timeToMinutes(partyStartTime) : -1
+      const eMin = partyEndTime ? timeToMinutes(partyEndTime) : -1
+      const invalidStart = partyStartTime && (sMin < winStart || sMin > winEnd)
+      const invalidEnd = partyEndTime && (eMin < winStart || eMin > winEnd)
+      if (invalidStart || invalidEnd) {
+        setPartyStartTime('')
+        setPartyEndTime('')
+        setPartyKittyNoticeMsg(
+          `Selected times were reset because kitty parties are available from ${formatTime12h(PARTY_RULES.kittyPartyDayWindow.start)} to ${formatTime12h(PARTY_RULES.kittyPartyDayWindow.end)} only.`
+        )
+      }
+    }
+  }
+
+  const handlePartyStartTimeChange = (nextStart: string) => {
+    setPartyStartTime(nextStart)
+    setPartyStartError(undefined)
+    setPartyEndError(undefined)
+    setPartyKittyNoticeMsg(null)
+
+    if (partyEndTime) {
+      const sMin = timeToMinutes(nextStart)
+      const eMin = timeToMinutes(partyEndTime)
+      const winEnd = timeToMinutes(
+        partyFormData.eventType === 'kitty_party'
+          ? PARTY_RULES.kittyPartyDayWindow.end
+          : PARTY_RULES.closingTime
+      )
+      if (eMin <= sMin || eMin - sMin > PARTY_RULES.maxPartyHours * 60 || eMin > winEnd) {
+        setPartyEndTime('')
+      }
+    }
+  }
+
   const handlePartySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setPartyErrorMsg(null)
+    setPartyStartError(undefined)
+    setPartyEndError(undefined)
 
     if (!partyFormData.customerName.trim() || !partyFormData.phone.trim()) {
       setPartyErrorMsg('Please enter your full name and contact number.')
       return
     }
+    if (!partyFormData.preferredDate) {
+      setPartyErrorMsg('Please select a preferred date for your event.')
+      return
+    }
+
+    const timingCheck = validatePartyTiming({
+      eventType: partyFormData.eventType,
+      startTime: partyStartTime,
+      endTime: partyEndTime,
+    })
+    if (!timingCheck.valid) {
+      setPartyStartError(timingCheck.startError)
+      setPartyEndError(timingCheck.endError)
+      if (timingCheck.kittyError) {
+        setPartyErrorMsg(timingCheck.kittyError)
+      }
+      return
+    }
 
     try {
       setIsPartySubmitting(true)
-      const res = await partyService.createInquiry(partyFormData)
+      const eventOption = getEventTypeOption(partyFormData.eventType)
+      const finalRequirements = buildPartySpecialRequirements({
+        eventType: partyFormData.eventType,
+        startTime: partyStartTime,
+        endTime: partyEndTime,
+        guestCount: partyFormData.guestCount,
+        rawNotes: partyFormData.specialRequirements || '',
+      })
+      const payload: CreatePartyInquiryDto = {
+        customerName: partyFormData.customerName,
+        phone: partyFormData.phone,
+        email: partyFormData.email,
+        eventType: eventOption.apiEventType,
+        preferredDate: partyFormData.preferredDate,
+        guestCount: partyFormData.guestCount,
+        budgetRange: partyFormData.budgetRange,
+        specialRequirements: finalRequirements,
+      }
+      const res = await partyService.createInquiry(payload)
       if (res.success && res.inquiry) {
+        setSubmittedPartyMeta({
+          eventLabel: eventOption.label,
+          startLabel: formatTime12h(partyStartTime),
+          endLabel: formatTime12h(partyEndTime),
+        })
         setSubmittedPartyInquiry(res.inquiry)
       } else {
         setPartyErrorMsg(res.message || 'Unable to register celebration inquiry. Please call our desk directly.')
@@ -284,7 +402,7 @@ export default function Contact() {
                   }}
                 >
                   <UtensilsCrossed size={15} />
-                  <span>Table (1–8)</span>
+                  <span>Table (1–15)</span>
                 </button>
 
                 <button
@@ -377,36 +495,6 @@ export default function Contact() {
                     <p style={{ fontSize: '14px', lineHeight: 1.6, color: 'rgba(246, 239, 228, 0.75)', margin: 0 }}>
                       Fill in your details below for prompt seating confirmation by our table host.
                     </p>
-
-                    {tableZones.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
-                        {tableZones.map((z) => (
-                          <button
-                            key={z.zone}
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                specialRequests: prev.specialRequests
-                                  ? prev.specialRequests
-                                  : `Preferred zone: ${z.zone}`,
-                              }))
-                            }
-                            style={{
-                              padding: '5px 11px',
-                              borderRadius: '999px',
-                              backgroundColor: 'rgba(184, 154, 100, 0.1)',
-                              border: '1px solid rgba(184, 154, 100, 0.28)',
-                              color: '#F6EFE4',
-                              fontSize: '11px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {z.zone} · <strong style={{ color: 'var(--color-brass)' }}>{z.availableTables}/{z.tableCount} avail</strong>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
               {submittedBooking ? (
@@ -630,11 +718,15 @@ export default function Contact() {
                           boxSizing: 'border-box',
                         }}
                       >
-                        <option value="2 Guests">2 Guests (Couple Table)</option>
-                        <option value="4 Guests">4 Guests (Family Table)</option>
-                        <option value="6 Guests">6 Guests (Booth)</option>
-                        <option value="8+ Guests">8+ Guests (Large Table)</option>
-                        <option value="15+ Guests">15+ Guests (Private Area)</option>
+                        {Array.from({ length: 15 }, (_, idx) => {
+                          const count = idx + 1
+                          const label = count === 1 ? '1 Guest' : `${count} Guests`
+                          return (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          )
+                        })}
                       </select>
                     </div>
                   </div>
@@ -767,15 +859,18 @@ export default function Contact() {
                     Celebration Inquiry Received!
                   </h3>
                   <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.85)', margin: '0 0 16px', lineHeight: 1.6 }}>
-                    Thank you, <strong>{submittedPartyInquiry.customerName}</strong>. Your banquet request for{' '}
+                    Thank you, <strong>{submittedPartyInquiry.customerName}</strong>. Your {submittedPartyMeta?.eventLabel || 'banquet'} request for{' '}
                     <strong>{submittedPartyInquiry.guestCount} Guests</strong> on{' '}
-                    <strong>{submittedPartyInquiry.preferredDate || 'your selected date'}</strong> has been registered.
-                    Our banquet manager will call you at <strong>{submittedPartyInquiry.phone}</strong> to coordinate your custom menu.
+                    <strong>
+                      {submittedPartyInquiry.preferredDate || 'your selected date'}
+                      {submittedPartyMeta ? `, ${submittedPartyMeta.startLabel} to ${submittedPartyMeta.endLabel}` : ''}
+                    </strong>{' '}
+                    has been registered. Our banquet manager will call you at <strong>{submittedPartyInquiry.phone}</strong> to coordinate your custom menu.
                   </p>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                     <a
-                      href={`https://wa.me/917880840622?text=${encodeURIComponent(
-                        `Hello Hestiia Banquet Team, I have submitted a celebration inquiry for ${submittedPartyInquiry.customerName} (${submittedPartyInquiry.eventType}, ${submittedPartyInquiry.guestCount} guests). Please share custom banquet menus and packages.`
+                      href={`${RESTAURANT.whatsapp.chatUrl}?text=${encodeURIComponent(
+                        `Hello Hestiia Banquet Team, I have submitted a celebration inquiry for ${submittedPartyInquiry.customerName} (${submittedPartyMeta?.eventLabel || submittedPartyInquiry.eventType}, ${submittedPartyInquiry.guestCount} guests, on ${submittedPartyInquiry.preferredDate}${submittedPartyMeta ? `, ${submittedPartyMeta.startLabel} to ${submittedPartyMeta.endLabel}` : ''}). Please share custom banquet menus and packages.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -802,13 +897,19 @@ export default function Contact() {
                       type="button"
                       onClick={() => {
                         setSubmittedPartyInquiry(null)
+                        setSubmittedPartyMeta(null)
+                        setPartyStartTime('')
+                        setPartyEndTime('')
+                        setPartyStartError(undefined)
+                        setPartyEndError(undefined)
+                        setPartyKittyNoticeMsg(null)
                         setPartyFormData({
                           customerName: '',
                           phone: '',
                           email: '',
                           eventType: 'birthday',
-                          preferredDate: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-                          guestCount: 25,
+                          preferredDate: '',
+                          guestCount: PARTY_RULES.minGuests,
                           budgetRange: '₹500 – ₹750 per guest',
                           specialRequirements: '',
                         })
@@ -853,177 +954,156 @@ export default function Contact() {
                   )}
 
                   {/* Host Name & Contact Phone */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Host / Organizer Name <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                  <div className="party-form-grid-2">
+                    <div className="party-field">
+                      <label htmlFor="contact-party-name" className="party-label">
+                        Host / Organizer Name <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-name"
                         type="text"
                         required
                         placeholder="e.g. Priya Sharma"
                         value={partyFormData.customerName}
                         onChange={(e) => setPartyFormData({ ...partyFormData, customerName: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Contact Phone Number <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                    <div className="party-field">
+                      <label htmlFor="contact-party-phone" className="party-label">
+                        Contact Phone Number <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-phone"
                         type="tel"
                         required
                         placeholder="Enter 10-digit mobile number"
                         value={partyFormData.phone}
                         onChange={(e) => setPartyFormData({ ...partyFormData, phone: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
                   </div>
 
-                  {/* Email & Event Type */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Email Address <span style={{ color: 'rgba(246, 239, 228, 0.45)', fontSize: '11px' }}>(Optional)</span>
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="your.email@example.com"
-                        value={partyFormData.email}
-                        onChange={(e) => setPartyFormData({ ...partyFormData, email: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
+                  {/* Email */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <label htmlFor="contact-party-email" className="party-label">
+                      Email Address <span className="party-label-opt">(Optional)</span>
+                    </label>
+                    <input
+                      id="contact-party-email"
+                      type="email"
+                      placeholder="your.email@example.com"
+                      value={partyFormData.email}
+                      onChange={(e) => setPartyFormData({ ...partyFormData, email: e.target.value })}
+                      className="party-input"
+                    />
+                  </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
+                  {/* Event Type | Estimated Guests | Preferred Date */}
+                  <div className="party-form-grid-3">
+                    <div className="party-field">
+                      <label id={contactEventTypeLabelId} className="party-label">
                         Occasion / Event Type
                       </label>
-                      <select
+                      <ThemedSelect
+                        labelId={contactEventTypeLabelId}
+                        sheetTitle="Occasion / Event Type"
                         value={partyFormData.eventType}
-                        onChange={(e) => setPartyFormData({ ...partyFormData, eventType: e.target.value as any })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <option value="birthday" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>🎂 Birthday Party</option>
-                        <option value="anniversary" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>💍 Wedding Anniversary</option>
-                        <option value="corporate" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>💼 Corporate Lunch / Meeting</option>
-                        <option value="family_gathering" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>👨‍👩‍👧‍👦 Family Reunion / Banquet</option>
-                        <option value="other" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>✨ Kitty Party / Celebration</option>
-                      </select>
+                        options={EVENT_TYPE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                        onChange={(val) => handlePartyEventTypeChange(val as PartyEventTypeValue)}
+                      />
                     </div>
-                  </div>
 
-                  {/* Preferred Date & Estimated Guests */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Preferred Event Date
+                    <div className="party-field">
+                      <label id={contactGuestLabelId} className="party-label">
+                        Estimated Guests
+                      </label>
+                      <GuestStepper
+                        labelId={contactGuestLabelId}
+                        value={partyFormData.guestCount}
+                        onChange={(next) => setPartyFormData((prev) => ({ ...prev, guestCount: next }))}
+                      />
+                    </div>
+
+                    <div className="party-field">
+                      <label htmlFor="contact-party-date" className="party-label">
+                        Preferred Event Date <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-date"
                         type="date"
+                        required
+                        min={partyTodayIso || undefined}
                         value={partyFormData.preferredDate}
                         onChange={(e) => setPartyFormData({ ...partyFormData, preferredDate: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Estimated Guests (10 to 200+)
-                      </label>
-                      <input
-                        type="number"
-                        min={10}
-                        max={250}
-                        value={partyFormData.guestCount}
-                        onChange={(e) => setPartyFormData({ ...partyFormData, guestCount: Number(e.target.value) || 10 })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input party-date-input"
                       />
                     </div>
                   </div>
+
+                  {partyFormData.eventType === 'kitty_party' && (
+                    <div className="party-notice" role="note">
+                      <div className="party-notice-main">
+                        <Sun size={18} className="party-notice-icon" aria-hidden="true" />
+                        <div>
+                          Kitty parties are available during the day only (
+                          {formatTime12h(PARTY_RULES.kittyPartyDayWindow.start)} to{' '}
+                          {formatTime12h(PARTY_RULES.kittyPartyDayWindow.end)}). They are not allowed at night.
+                          {partyKittyNoticeMsg && (
+                            <div className="party-field-error" role="alert">
+                              {partyKittyNoticeMsg}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    className={`party-notice${partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests ? ' party-notice--active' : ''}`}
+                    aria-live="polite"
+                  >
+                    <div className="party-notice-main">
+                      <Building2 size={18} className="party-notice-icon" aria-hidden="true" />
+                      <span>
+                        Parties of {PARTY_RULES.fullRestaurantFromGuests} or more guests book the full restaurant.
+                      </span>
+                    </div>
+                    {partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests && (
+                      <span className="party-notice-pill">
+                        <Check size={12} aria-hidden="true" />
+                        Full restaurant
+                      </span>
+                    )}
+                  </div>
+
+                  <TimeRangeFields
+                    eventType={partyFormData.eventType}
+                    preferredDate={partyFormData.preferredDate}
+                    startTime={partyStartTime}
+                    endTime={partyEndTime}
+                    onStartTimeChange={handlePartyStartTimeChange}
+                    onEndTimeChange={(val) => {
+                      setPartyEndTime(val)
+                      setPartyEndError(undefined)
+                      setPartyKittyNoticeMsg(null)
+                    }}
+                    startError={partyStartError}
+                    endError={partyEndError}
+                  />
 
                   {/* Package / Budget Preference */}
                   <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
+                    <label htmlFor="contact-party-budget" className="party-label">
                       Catering Package / Per-Plate Budget Range
                     </label>
                     <select
+                      id="contact-party-budget"
                       value={partyFormData.budgetRange}
                       onChange={(e) => setPartyFormData({ ...partyFormData, budgetRange: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: '#16110E',
-                        border: '1px solid rgba(184, 154, 100, 0.35)',
-                        color: '#F6EFE4',
-                        fontSize: '14px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                      }}
+                      className="party-input"
                     >
                       <option value="₹450 – ₹650 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Classic Pure Veg Feast (₹450 – ₹650 / guest)</option>
                       <option value="₹650 – ₹850 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Royal Banquet Spread (₹650 – ₹850 / guest)</option>
@@ -1034,26 +1114,16 @@ export default function Contact() {
 
                   {/* Special Requirements */}
                   <div style={{ marginBottom: '22px' }}>
-                    <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                      Special Notes & Setup Preferences <span style={{ color: 'rgba(246, 239, 228, 0.45)', fontSize: '11px' }}>(Optional)</span>
+                    <label htmlFor="contact-party-notes" className="party-label">
+                      Special Notes & Setup Preferences <span className="party-label-opt">(Optional)</span>
                     </label>
                     <textarea
-                      rows={2}
+                      id="contact-party-notes"
+                      rows={3}
                       placeholder="e.g. Paneer tikka starters, balloon decoration setup, audio mic, Jain food options..."
                       value={partyFormData.specialRequirements}
                       onChange={(e) => setPartyFormData({ ...partyFormData, specialRequirements: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: '#16110E',
-                        border: '1px solid rgba(184, 154, 100, 0.35)',
-                        color: '#F6EFE4',
-                        fontSize: '14px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                        resize: 'vertical',
-                      }}
+                      className="party-textarea"
                     />
                   </div>
 
@@ -1450,27 +1520,30 @@ export default function Contact() {
 
               {/* Quick Actions (Call & WhatsApp) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
-                <a
-                  href={`tel:${RESTAURANT.phone.e164}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    padding: '12px',
-                    borderRadius: '8px',
-                    backgroundColor: 'rgba(184, 154, 100, 0.15)',
-                    border: '1px solid rgba(184, 154, 100, 0.35)',
-                    color: 'var(--color-brass)',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  <Phone size={16} />
-                  <span>Call Table Manager ({RESTAURANT.phone.display})</span>
-                </a>
+                {RESTAURANT.phones.map((p, idx) => (
+                  <a
+                    key={p.e164}
+                    href={`tel:${p.e164}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(184, 154, 100, 0.15)',
+                      border: '1px solid rgba(184, 154, 100, 0.35)',
+                      color: 'var(--color-brass)',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Phone size={16} />
+                    <span>{idx === 0 ? `Call Table Manager (${p.display})` : `Alternate Desk (${p.display})`}</span>
+                  </a>
+                ))}
 
                 <a
                   href={RESTAURANT.whatsapp.chatUrl}
@@ -1718,6 +1791,30 @@ export default function Contact() {
                   >
                     <span>Instagram</span>
                     <InstagramIcon size={14} />
+                  </a>
+                )}
+
+                {RESTAURANT.social.facebook && (
+                  <a
+                    href={RESTAURANT.social.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 14px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(24, 119, 242, 0.12)',
+                      border: '1px solid rgba(24, 119, 242, 0.35)',
+                      color: 'var(--color-text-inverse)',
+                      fontSize: '13px',
+                      textDecoration: 'none',
+                      fontWeight: 500,
+                    }}
+                  >
+                    <span>Facebook</span>
+                    <FacebookIcon size={14} />
                   </a>
                 )}
               </div>

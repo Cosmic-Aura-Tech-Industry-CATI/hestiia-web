@@ -5,6 +5,12 @@ export interface RestaurantService {
   confirmed: boolean
 }
 
+export interface RestaurantPhone {
+  display: string
+  e164: string
+  intlDisplay: string
+}
+
 export interface RestaurantInfo {
   name: string
   tagline: string
@@ -18,12 +24,9 @@ export interface RestaurantInfo {
     country: string
     fullDisplay: string
   }
-  phone: {
-    display: string
-    e164: string
-    intlDisplay: string
-  }
-  phoneSecondary: string
+  phone: RestaurantPhone
+  phoneSecondary: RestaurantPhone
+  phones: RestaurantPhone[]
   whatsapp: {
     e164: string
     display: string
@@ -68,19 +71,34 @@ export const RESTAURANT: RestaurantInfo = {
     fullDisplay: '1-B, Ram Puram, Shyam Nagar, Kanpur, Uttar Pradesh 208013',
   },
   phone: {
-    display: '078808 40622',
+    display: '78808 40622',
     e164: '+917880840622',
     intlDisplay: '+91 78808 40622',
   },
-  // TODO: confirm with client
-  phoneSecondary: '6392693457',
+  phoneSecondary: {
+    display: '87390 94433',
+    e164: '+918739094433',
+    intlDisplay: '+91 87390 94433',
+  },
+  phones: [
+    {
+      display: '78808 40622',
+      e164: '+917880840622',
+      intlDisplay: '+91 78808 40622',
+    },
+    {
+      display: '87390 94433',
+      e164: '+918739094433',
+      intlDisplay: '+91 87390 94433',
+    },
+  ],
   // TODO: confirm it is WhatsApp-enabled
   whatsapp: {
     e164: '+917880840622',
     display: '078808 40622',
     chatUrl: 'https://wa.me/917880840622',
   },
-  email: 'info@hestiia.com',
+  email: 'hestiiarestaurant@gmail.com',
   hours: {
     status: 'confirmed',
     displayText: 'Daily 11:00 to 23:00',
@@ -93,7 +111,7 @@ export const RESTAURANT: RestaurantInfo = {
   ],
   social: {
     instagram: 'https://www.instagram.com/hestiiarestaurant/',
-    facebook: null,
+    facebook: 'https://www.facebook.com/share/1AWTBcCFwS/',
   },
   platforms: {
     googleMaps: 'https://www.google.com/maps?cid=1346206616332675805',

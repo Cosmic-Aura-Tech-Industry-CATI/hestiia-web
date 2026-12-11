@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
 import '../styles/global.css'
 import AppShell from '../components/AppShell'
+import { RESTAURANT } from '../content/restaurant'
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -111,8 +112,8 @@ const structuredDataGraph = {
       url: BASE_URL,
       logo: `${BASE_URL}/brand/logo.webp`,
       image: `${BASE_URL}/gallery/dining-hall-perspective.webp`,
-      telephone: '+917880840622',
-      email: 'info@hestiia.com',
+      telephone: RESTAURANT.phones.map((p) => p.e164),
+      email: RESTAURANT.email,
       priceRange: '₹₹',
       currenciesAccepted: 'INR',
       paymentAccepted: 'Cash, UPI, Credit Card, Debit Card',
@@ -171,6 +172,7 @@ const structuredDataGraph = {
       ],
       sameAs: [
         'https://www.instagram.com/hestiiarestaurant/',
+        'https://www.facebook.com/share/1AWTBcCFwS/',
         'https://www.google.com/maps?cid=1346206616332675805',
         'https://www.zomato.com/kanpur/hestiia-restaurant-shyam-nagar',
         'https://www.swiggy.com/restaurants/hestiia-restaurant-shyam-nagar-koramangala-kanpur-1240905/dineout',

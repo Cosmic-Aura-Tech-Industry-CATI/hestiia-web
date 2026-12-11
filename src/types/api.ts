@@ -57,7 +57,7 @@ export interface CreateOrderDto {
   customerPhone: string;
   customerEmail?: string;
   deliveryAddress?: string;
-  fulfillmentType: 'dine-in' | 'pickup' | 'delivery';
+  fulfillmentType: 'pickup' | 'delivery';
   items: OrderItem[];
   paymentMethod: 'online' | 'cod' | 'upi';
   notes?: string;
@@ -78,7 +78,7 @@ export interface OrderResponse {
   customerPhone: string;
   customerEmail?: string;
   deliveryAddress?: string;
-  fulfillmentType: 'dine-in' | 'pickup' | 'delivery';
+  fulfillmentType: 'pickup' | 'delivery';
   items: OrderItem[];
   subtotal: number;
   taxAmount: number;
@@ -295,7 +295,7 @@ export interface GalleryItem {
 }
 
 export type OfferDiscountType = 'percentage' | 'fixed' | 'free_shipping';
-export type OfferFulfillmentType = 'delivery' | 'dine-in' | 'pickup';
+export type OfferFulfillmentType = 'delivery' | 'pickup';
 
 export interface Offer {
   id: string;
@@ -399,7 +399,7 @@ export interface PublicSectionsApiResponse {
   message?: string;
 }
 
-export type CartFulfillmentType = 'delivery' | 'dine-in' | 'pickup';
+export type CartFulfillmentType = 'delivery' | 'pickup';
 
 export interface ServerCartItem {
   dishId: string;

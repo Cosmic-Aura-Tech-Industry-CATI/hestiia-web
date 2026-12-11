@@ -4,7 +4,7 @@ import type { BillQuoteBreakdown } from '../types/api';
 export const pricingService = {
   calculateBillQuote: async (payload: {
     items: Array<{ dishId?: string; name: string; price: number; quantity: number }>;
-    fulfillmentType?: 'delivery' | 'dine-in' | 'pickup';
+    fulfillmentType?: 'delivery' | 'pickup';
     couponCode?: string;
     pincode?: string;
     loyaltyPointsToRedeem?: number;

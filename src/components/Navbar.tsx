@@ -565,6 +565,23 @@ export default function Navbar() {
                     <span>WhatsApp</span>
                   </a>
                 </div>
+                <a
+                  href={`tel:${RESTAURANT.phoneSecondary.e164}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '8px',
+                    color: 'var(--color-brass-light)',
+                    fontSize: '12px',
+                    fontFamily: 'var(--font-sans)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <Phone size={13} color="var(--color-brass)" />
+                  <span>Alternate Desk: {RESTAURANT.phoneSecondary.display}</span>
+                </a>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   {/* Directions Action */}
