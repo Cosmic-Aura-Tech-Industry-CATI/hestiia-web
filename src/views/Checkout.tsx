@@ -77,6 +77,7 @@ export default function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [pendingUpiOrder, setPendingUpiOrder] = useState<any | null>(null)
+  const [upiDetails, setUpiDetails] = useState<{ upiId: string; payeeName: string; upiUri: string } | null>(null)
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false)
   const [copiedUpi, setCopiedUpi] = useState(false)
   const [paymentProofUrl, setPaymentProofUrl] = useState<string | null>(null)
@@ -208,6 +209,30 @@ export default function Checkout() {
 
         if (formData.paymentMethod === 'upi') {
           setPendingUpiOrder(res.order)
+          setUpiDetails(null)
+          try {
+            const qrRes = await paymentsService.generateQrPayment({
+              orderId: res.order.id,
+              orderNumber: res.order.orderNumber,
+              phone: formData.phone.trim(),
+            })
+            if (qrRes?.upiId || qrRes?.upiUri || qrRes?.qrUri) {
+              const resolvedUpiId = qrRes.upiId || process.env.NEXT_PUBLIC_UPI_ID || 'Q144502002@ybl'
+              const resolvedPayee = qrRes.payeeName || 'Hestiia Restaurant'
+              const resolvedUri =
+                qrRes.upiUri ||
+                qrRes.upiLink ||
+                qrRes.qrUri ||
+                `upi://pay?pa=${encodeURIComponent(resolvedUpiId)}&pn=${encodeURIComponent(resolvedPayee)}&am=${Number(res.order.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Order ${res.order.orderNumber}`)}`
+              setUpiDetails({
+                upiId: resolvedUpiId,
+                payeeName: resolvedPayee,
+                upiUri: resolvedUri,
+              })
+            }
+          } catch {
+            // Fall back to configured merchant UPI ID
+          }
           setIsUpiModalOpen(true)
         } else {
           router.push(`/order-success/${res.order.orderNumber}`)
@@ -822,91 +847,101 @@ export default function Checkout() {
               >
                 {/* Left Column: QR Code, UPI ID & Quick App Link */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                  <div
-                    style={{
-                      backgroundColor: '#fff',
-                      padding: '10px',
-                      borderRadius: '12px',
-                      display: 'inline-block',
-                      marginBottom: '12px',
-                      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
-                    }}
-                  >
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(
-                        `upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`
-                      )}`}
-                      alt="Scan to pay via UPI"
-                      style={{ width: '164px', height: '164px', display: 'block' }}
-                    />
-                  </div>
+                    {(() => {
+                      const activeUpiId =
+                        upiDetails?.upiId || process.env.NEXT_PUBLIC_UPI_ID || 'Q144502002@ybl'
+                      const activePayee = upiDetails?.payeeName || 'Hestiia Restaurant'
+                      const activeUpiUri =
+                        upiDetails?.upiUri ||
+                        `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(activePayee)}&am=${Number(pendingUpiOrder.grandTotal).toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Order ${pendingUpiOrder.orderNumber}`)}`
+                      return (
+                        <>
+                          <div
+                            style={{
+                              backgroundColor: '#fff',
+                              padding: '10px',
+                              borderRadius: '12px',
+                              display: 'inline-block',
+                              marginBottom: '12px',
+                              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                            }}
+                          >
+                            <img
+                              src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(activeUpiUri)}`}
+                              alt="Scan to pay via UPI"
+                              style={{ width: '164px', height: '164px', display: 'block' }}
+                            />
+                          </div>
 
-                  {/* UPI ID Copy Box */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      width: '100%',
-                      padding: '8px 12px',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(184, 154, 100, 0.25)',
-                      borderRadius: '8px',
-                      marginBottom: '10px',
-                      fontSize: '12px',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <span style={{ color: 'rgba(246, 239, 228, 0.85)' }}>
-                      UPI: <strong>7880840622@upi</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText('7880840622@upi')
-                        setCopiedUpi(true)
-                        setTimeout(() => setCopiedUpi(false), 2000)
-                      }}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: copiedUpi ? '#4ADE80' : 'var(--color-brass)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {copiedUpi ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
-                    </button>
-                  </div>
+                          {/* UPI ID Copy Box */}
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              width: '100%',
+                              padding: '8px 12px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                              border: '1px solid rgba(184, 154, 100, 0.25)',
+                              borderRadius: '8px',
+                              marginBottom: '10px',
+                              fontSize: '12px',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            <span style={{ color: 'rgba(246, 239, 228, 0.85)' }}>
+                              UPI: <strong>{activeUpiId}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(activeUpiId)
+                                setCopiedUpi(true)
+                                setTimeout(() => setCopiedUpi(false), 2000)
+                              }}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: copiedUpi ? '#4ADE80' : 'var(--color-brass)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                              }}
+                            >
+                              {copiedUpi ? <Check size={14} /> : <Copy size={14} />}
+                              <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                            </button>
+                          </div>
 
-                  {/* 1-Click Pay for Mobile Devices */}
-                  <a
-                    href={`upi://pay?pa=7880840622@upi&pn=Hestiia+Restaurant&am=${pendingUpiOrder.grandTotal}&cu=INR&tn=Order+${pendingUpiOrder.orderNumber}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      backgroundColor: 'rgba(184, 154, 100, 0.14)',
-                      border: '1px solid var(--color-brass)',
-                      color: 'var(--color-brass)',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      textDecoration: 'none',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <Smartphone size={15} />
-                    <span>Open GPay / PhonePe / Paytm</span>
-                  </a>
+                          {/* 1-Click Pay for Mobile Devices */}
+                          <a
+                            href={activeUpiUri}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '8px',
+                              width: '100%',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              backgroundColor: 'rgba(184, 154, 100, 0.14)',
+                              border: '1px solid var(--color-brass)',
+                              color: 'var(--color-brass)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            <Smartphone size={15} />
+                            <span>Open GPay / PhonePe / Paytm</span>
+                          </a>
+                        </>
+                      )
+                    })()}
                 </div>
 
                 {/* Right Column: Optional UTR Reference & Screenshot Upload */}
