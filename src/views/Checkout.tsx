@@ -309,6 +309,7 @@ export default function Checkout() {
                     <input
                       type="text"
                       required
+                      autoComplete="name"
                       placeholder="e.g. Rahul Sharma"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -334,7 +335,9 @@ export default function Checkout() {
                   <div style={{ position: 'relative' }}>
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
+                      autoComplete="tel"
                       placeholder="+91 98765 43210"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -394,6 +397,8 @@ export default function Checkout() {
                 </label>
                 <input
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   placeholder="rahul@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -420,6 +425,7 @@ export default function Checkout() {
                     <textarea
                       required
                       rows={2}
+                      autoComplete="street-address"
                       placeholder="House/Flat No., Building, Street Name, Shyam Nagar / Kanpur locality"
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -430,6 +436,7 @@ export default function Checkout() {
                         backgroundColor: '#0E1612',
                         border: '1px solid rgba(184, 154, 100, 0.3)',
                         color: '#F6EFE4',
+                        fontFamily: 'inherit',
                         fontSize: '13px',
                         outline: 'none',
                         resize: 'none',
@@ -460,6 +467,8 @@ export default function Checkout() {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
                       maxLength={6}
                       placeholder="Delivery Pincode (e.g. 226001)"
                       value={pincode}

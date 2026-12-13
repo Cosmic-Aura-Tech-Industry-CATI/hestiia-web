@@ -248,7 +248,7 @@ export default function Offers() {
                       }}
                     >
                       <img
-                        src={offer.image || '/images/dishes/handi-paneer.jpg'}
+                        src={offer.image || '/gallery/north-indian-curry-feast.webp'}
                         alt={offer.title}
                         loading="lazy"
                         style={{

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -26,10 +26,32 @@ export const CartDrawer: React.FC = () => {
   const { isStoreOpen } = useRestaurant();
   const router = useRouter();
 
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCart();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCartOpen, closeCart]);
+
   return (
     <AnimatePresence>
       {isCartOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your dining cart"
+          style={{ position: 'fixed', inset: 0, zIndex: 9999 }}
+        >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}

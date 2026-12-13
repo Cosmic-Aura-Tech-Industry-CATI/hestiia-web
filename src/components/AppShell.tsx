@@ -82,7 +82,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <BlobCursor />
 
             {/* Accessibility Skip Link */}
-            <a href="#main-content" className="sr-only" style={{ position: 'absolute', zIndex: 9999 }}>
+            <a href="#main-content" className="skip-link">
               Skip to main content
             </a>
 
