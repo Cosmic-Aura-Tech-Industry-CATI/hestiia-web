@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -165,15 +166,15 @@ function DesktopPanels() {
                   <h3 className="cuisine-panel__title">{item.title}</h3>
                   <div className="cuisine-panel__expanded-content">
                     <p className="cuisine-panel__desc">{item.description}</p>
-                    <a
-                      href="#menu"
+                    <Link
+                      href="/menu"
                       className="cuisine-panel__explore"
                       aria-label={`Explore ${item.title} menu`}
                       tabIndex={isExpanded ? 0 : -1}
                     >
                       <span>Explore</span>
                       <ArrowRight size={14} aria-hidden="true" />
-                    </a>
+                    </Link>
                   </div>
                 </motion.div>
               )}
@@ -251,14 +252,14 @@ function MobileCards() {
               <div className="cuisine-card__content">
                 <h3 className="cuisine-card__title">{item.title}</h3>
                 <p className="cuisine-card__desc">{item.description}</p>
-                <a
-                  href="#menu"
+                <Link
+                  href="/menu"
                   className="cuisine-card__explore"
                   aria-label={`Explore ${item.title} menu`}
                 >
                   <span>Explore</span>
                   <ArrowRight size={14} aria-hidden="true" />
-                </a>
+                </Link>
               </div>
             </div>
           </div>
