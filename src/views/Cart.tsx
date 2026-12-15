@@ -31,7 +31,7 @@ export default function Cart() {
     totalItemCount,
   } = useCart()
 
-  const { isStoreOpen } = useRestaurant()
+  const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant()
   const router = useRouter()
 
   const [couponInput, setCouponInput] = useState('')
@@ -586,7 +586,9 @@ export default function Cart() {
 
                 {!isStoreOpen && (
                   <p style={{ textAlign: 'center', fontSize: '12px', color: '#F87171', margin: '8px 0 0' }}>
-                    Online orders are currently paused by the kitchen.
+                    {isClosedToday
+                      ? closureBannerMessage || 'Today the restaurant is closed.'
+                      : 'Online orders are currently paused by the kitchen.'}
                   </p>
                 )}
 

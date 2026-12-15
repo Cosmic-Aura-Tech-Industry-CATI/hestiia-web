@@ -46,7 +46,7 @@ export default function Checkout() {
   const [isOrderSubmitted, setIsOrderSubmitted] = useState(false)
   const [loyaltyProfile, setLoyaltyProfile] = useState<LoyaltyProfileResponse | null>(null)
   const [pricingQuote, setPricingQuote] = useState<BillQuoteBreakdown | null>(null)
-  const { isStoreOpen } = useRestaurant()
+  const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant()
   const router = useRouter()
 
   const [formData, setFormData] = useState({
@@ -157,6 +157,15 @@ export default function Checkout() {
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMessage(null)
+
+    if (isClosedToday || !isStoreOpen) {
+      setErrorMessage(
+        isClosedToday
+          ? closureBannerMessage || 'Today the restaurant is closed. Orders cannot be submitted.'
+          : 'Online order placement is currently paused by the kitchen.'
+      )
+      return
+    }
 
     if (!formData.name.trim() || !formData.phone.trim()) {
       setErrorMessage('Please enter your full name and phone number.')
@@ -273,6 +282,30 @@ export default function Checkout() {
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', color: 'var(--color-text-inverse)', margin: '0 0 24px', fontWeight: 400 }}>
                 Guest & Delivery Details
               </h2>
+
+              {!isStoreOpen && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                    border: '1px solid rgba(239, 68, 68, 0.45)',
+                    padding: '12px 16px',
+                    borderRadius: '8px',
+                    color: '#FCA5A5',
+                    fontSize: '13px',
+                    marginBottom: '20px',
+                  }}
+                >
+                  <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                  <span>
+                    {isClosedToday
+                      ? closureBannerMessage || 'Today the restaurant is closed. Orders cannot be placed today.'
+                      : 'Online ordering is temporarily paused by the kitchen.'}
+                  </span>
+                </div>
+              )}
 
               {errorMessage && (
                 <div
@@ -639,7 +672,11 @@ export default function Checkout() {
                   boxShadow: '0 8px 24px rgba(184, 154, 100, 0.3)',
                 }}
               >
-                {isSubmitting ? (
+                {isClosedToday ? (
+                  <span>Restaurant Closed Today</span>
+                ) : !isStoreOpen ? (
+                  <span>Ordering Currently Paused</span>
+                ) : isSubmitting ? (
                   <span>Transmitting Order to Kitchen...</span>
                 ) : (
                   <>
