@@ -41,6 +41,7 @@ import './party-form.css'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
 import { contactService } from '../services/contact.service'
+import { useRestaurant } from '../context/RestaurantContext'
 import type {
   CreateBookingDto,
   BookingConfirmationDetails,
@@ -53,6 +54,15 @@ import type {
 import { BookingPassModal } from '../components/BookingPassModal'
 
 export default function Contact() {
+  const {
+    isClosedToday,
+    isTableReservationOpen,
+    scheduledClosureDate,
+    scheduledClosureReason,
+    closureBannerMessage,
+    isDateClosed,
+  } = useRestaurant()
+
   const searchParams = useSearchParams()
   const typeParam = searchParams.get('type')
   const initialMode: 'table' | 'party' | 'message' =
@@ -137,9 +147,19 @@ export default function Contact() {
   const [submittedContactInquiry, setSubmittedContactInquiry] = useState<ContactInquiryResponse | null>(null)
   const [contactErrorMsg, setContactErrorMsg] = useState<string | null>(null)
 
+  const isContactBlocked = isClosedToday
+  const contactBlockReason = isClosedToday
+    ? closureBannerMessage || 'Today the restaurant is closed. Forms cannot be submitted today.'
+    : ''
+
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setContactErrorMsg(null)
+
+    if (isContactBlocked) {
+      setContactErrorMsg(contactBlockReason)
+      return
+    }
 
     if (!contactFormData.name.trim() || !contactFormData.email.trim() || !contactFormData.message.trim()) {
       setContactErrorMsg('Please enter your name, email address, and message.')
@@ -161,9 +181,26 @@ export default function Contact() {
     }
   }
 
+  const isBookingDateClosed = isDateClosed(formData.date)
+  const isBookingBlocked = isClosedToday || !isTableReservationOpen || isBookingDateClosed
+  const bookingBlockReason = isClosedToday
+    ? closureBannerMessage || 'Today the restaurant is closed. Table reservations cannot be submitted.'
+    : isBookingDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please pick another date.`
+    : !isTableReservationOpen
+    ? 'Table reservations are currently paused. Please call our front desk directly.'
+    : ''
+
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+
+    if (isBookingBlocked) {
+      setErrorMsg(bookingBlockReason)
+      return
+    }
 
     if (!formData.customerName.trim() || !formData.phone.trim()) {
       setErrorMsg('Please enter your full name and contact number.')
@@ -255,11 +292,26 @@ export default function Contact() {
     }
   }
 
+  const isPartyDateClosed = isDateClosed(partyFormData.preferredDate)
+  const isPartyBlocked = isClosedToday || isPartyDateClosed
+  const partyBlockReason = isClosedToday
+    ? closureBannerMessage || 'Today the restaurant is closed. Party inquiries cannot be submitted.'
+    : isPartyDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please select another date.`
+    : ''
+
   const handlePartySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setPartyErrorMsg(null)
     setPartyStartError(undefined)
     setPartyEndError(undefined)
+
+    if (isPartyBlocked) {
+      setPartyErrorMsg(partyBlockReason)
+      return
+    }
 
     if (!partyFormData.customerName.trim() || !partyFormData.phone.trim()) {
       setPartyErrorMsg('Please enter your full name and contact number.')
@@ -574,6 +626,26 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handleBookingSubmit}>
+                  {isBookingBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '18px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{bookingBlockReason}</span>
+                    </div>
+                  )}
+
                   {errorMsg && (
                     <div
                       style={{
@@ -788,7 +860,7 @@ export default function Contact() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isBookingBlocked}
                     style={{
                       width: '100%',
                       padding: '14px',
@@ -800,13 +872,21 @@ export default function Contact() {
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
-                      cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isSubmitting ? 0.7 : 1,
+                      cursor: isSubmitting || isBookingBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isSubmitting || isBookingBlocked ? 0.55 : 1,
                       boxShadow: '0 4px 18px rgba(184, 154, 100, 0.28)',
                       transition: 'transform 0.2s ease',
                     }}
                   >
-                    {isSubmitting ? 'Sending Request to Host...' : 'Confirm Table Reservation Request'}
+                    {isClosedToday
+                      ? 'Restaurant Closed Today'
+                      : isBookingDateClosed
+                      ? 'Selected Date Closed'
+                      : !isTableReservationOpen
+                      ? 'Reservations Paused'
+                      : isSubmitting
+                      ? 'Sending Request to Host...'
+                      : 'Confirm Table Reservation Request'}
                   </button>
                 </form>
               )}
@@ -933,6 +1013,26 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handlePartySubmit}>
+                  {isPartyBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '18px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{partyBlockReason}</span>
+                    </div>
+                  )}
+
                   {partyErrorMsg && (
                     <div
                       style={{
@@ -1130,7 +1230,7 @@ export default function Contact() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isPartySubmitting}
+                    disabled={isPartySubmitting || isPartyBlocked}
                     style={{
                       width: '100%',
                       padding: '15px',
@@ -1142,8 +1242,8 @@ export default function Contact() {
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
-                      cursor: isPartySubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isPartySubmitting ? 0.7 : 1,
+                      cursor: isPartySubmitting || isPartyBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isPartySubmitting || isPartyBlocked ? 0.55 : 1,
                       boxShadow: '0 4px 18px rgba(184, 154, 100, 0.28)',
                       transition: 'transform 0.2s ease',
                       display: 'flex',
@@ -1153,7 +1253,13 @@ export default function Contact() {
                     }}
                   >
                     <Send size={16} />
-                    {isPartySubmitting ? 'Sending Request to Banquet Team...' : 'Submit Celebration Inquiry'}
+                    {isClosedToday
+                      ? 'Restaurant Closed Today'
+                      : isPartyDateClosed
+                      ? 'Selected Date Closed'
+                      : isPartySubmitting
+                      ? 'Sending Request to Banquet Team...'
+                      : 'Submit Celebration Inquiry'}
                   </button>
                 </form>
               )}
@@ -1235,6 +1341,25 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handleContactSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {isContactBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{contactBlockReason}</span>
+                    </div>
+                  )}
+
                   {contactErrorMsg && (
                     <div
                       style={{
@@ -1386,7 +1511,7 @@ export default function Contact() {
 
                   <button
                     type="submit"
-                    disabled={isContactSubmitting}
+                    disabled={isContactSubmitting || isContactBlocked}
                     style={{
                       marginTop: '6px',
                       padding: '14px 24px',
@@ -1398,8 +1523,8 @@ export default function Contact() {
                       fontSize: '13px',
                       letterSpacing: '0.08em',
                       textTransform: 'uppercase',
-                      cursor: isContactSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isContactSubmitting ? 0.7 : 1,
+                      cursor: isContactSubmitting || isContactBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isContactSubmitting || isContactBlocked ? 0.55 : 1,
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1407,7 +1532,13 @@ export default function Contact() {
                     }}
                   >
                     <Send size={15} />
-                    <span>{isContactSubmitting ? 'Sending Message...' : 'Send Message'}</span>
+                    <span>
+                      {isContactBlocked
+                        ? 'Restaurant Closed Today'
+                        : isContactSubmitting
+                        ? 'Sending Message...'
+                        : 'Send Message'}
+                    </span>
                   </button>
                 </form>
               )}

@@ -250,6 +250,9 @@ export interface RestaurantSettings {
   minOrderValue: number;
   orderAcceptanceEnabled: boolean;
   tableReservationEnabled: boolean;
+  scheduledClosureEnabled?: boolean;
+  scheduledClosureDate?: string;
+  scheduledClosureReason?: string;
   invoicePrefix: string;
   gstNumber?: string;
   fssaiNumber?: string;

@@ -5,7 +5,10 @@ import { RESTAURANT } from '../content/restaurant';
 export const settingsService = {
   getSettings: async (): Promise<RestaurantSettings> => {
     try {
-      const res = await ApiClient.get<{ success: boolean; settings: any }>('/settings');
+      const res = await ApiClient.request<{ success: boolean; settings: any }>('/settings', {
+        method: 'GET',
+        cache: 'no-store',
+      });
       if (res.success && res.settings) {
         return res.settings;
       }
@@ -29,6 +32,9 @@ export const settingsService = {
         minOrderValue: 200,
         orderAcceptanceEnabled: true,
         tableReservationEnabled: true,
+        scheduledClosureEnabled: false,
+        scheduledClosureDate: '',
+        scheduledClosureReason: '',
         invoicePrefix: 'HST',
         zomatoRating: '4.4',
       };
