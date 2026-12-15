@@ -9,6 +9,7 @@ import { smoothScroller } from '../lib/lenis'
 import Preloader from './Preloader'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import ClosureNoticeBanner from './ClosureNoticeBanner'
 import { CartDrawer } from './cart/CartDrawer'
 import ScrollProgressBar from './ui/ScrollProgressBar'
 import FloatingActionBar from './ui/FloatingActionBar'
@@ -88,6 +89,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Shared Layout: Sticky Header Navigation */}
             <Navbar />
+
+            {/* Top Restaurant Closure Popup Banner */}
+            <ClosureNoticeBanner />
 
             {/* Interactive Cart Drawer */}
             <CartDrawer />

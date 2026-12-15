@@ -23,7 +23,7 @@ export const CartDrawer: React.FC = () => {
     grandTotal,
     totalItemCount,
   } = useCart();
-  const { isStoreOpen } = useRestaurant();
+  const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant();
   const router = useRouter();
 
   useEffect(() => {
@@ -160,7 +160,10 @@ export const CartDrawer: React.FC = () => {
                   textAlign: 'center',
                 }}
               >
-                ⚠️ Online ordering is currently paused by the kitchen.
+                ⚠️{' '}
+                {isClosedToday
+                  ? closureBannerMessage || 'Today the restaurant is closed. Online orders are disabled.'
+                  : 'Online ordering is currently paused by the kitchen.'}
               </div>
             )}
 
