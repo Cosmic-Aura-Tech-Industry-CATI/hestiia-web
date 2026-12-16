@@ -81,12 +81,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   const isStoreOpen = settings?.orderAcceptanceEnabled !== false && !isClosedToday;
-  const isTableReservationOpen = settings?.tableReservationEnabled !== false && !isClosedToday;
+  const isTableReservationOpen = settings?.tableReservationEnabled !== false;
 
   const isDateClosed = useCallback(
     (dateStr?: string) => {
-      if (isClosedToday) return true;
-      if (!scheduledClosureEnabled || !scheduledClosureDate || !dateStr) return false;
+      if (!dateStr) return isClosedToday;
+      if (!scheduledClosureEnabled || !scheduledClosureDate) return false;
       return dateStr.trim() === scheduledClosureDate;
     },
     [isClosedToday, scheduledClosureEnabled, scheduledClosureDate]

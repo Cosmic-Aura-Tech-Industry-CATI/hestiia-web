@@ -171,10 +171,8 @@ export default function Party() {
   }
 
   const selectedDateClosed = isDateClosed(formData.preferredDate)
-  const isPartyBlocked = isClosedToday || selectedDateClosed
-  const partyBlockReason = isClosedToday
-    ? closureBannerMessage || 'Today the restaurant is closed. Party inquiries cannot be submitted today.'
-    : selectedDateClosed
+  const isPartyBlocked = selectedDateClosed
+  const partyBlockReason = selectedDateClosed
     ? `Restaurant is closed on ${scheduledClosureDate}${
         scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
       }. Please pick another date.`
@@ -902,9 +900,7 @@ export default function Party() {
                 >
                   <Send size={15} />
                   <span>
-                    {isClosedToday
-                      ? 'Restaurant Closed Today'
-                      : selectedDateClosed
+                    {selectedDateClosed
                       ? 'Selected Date Closed'
                       : isSubmitting
                       ? 'Submitting Inquiry...'
