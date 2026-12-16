@@ -54,6 +54,7 @@ export interface Dish {
   price: number
   fullPrice?: number
   halfPrice?: number
+  compareAtPrice?: number
   isVeg: true
   description: string
   sourceDescription: string | null

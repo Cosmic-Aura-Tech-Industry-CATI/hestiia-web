@@ -46,7 +46,10 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
     : undefined;
 
   const rawCompare = Number(raw?.compareAtPrice);
-  const compareAtPrice = !isNaN(rawCompare) && rawCompare > price ? rawCompare : undefined;
+  const compareAtPrice =
+    raw?.compareAtPrice !== undefined && raw?.compareAtPrice !== null && !isNaN(rawCompare) && rawCompare > 0
+      ? rawCompare
+      : undefined;
 
   const rawImg = typeof raw?.image === 'string' ? raw.image.trim() : '';
   const image = rawImg && !rawImg.includes('default-dish.webp') ? rawImg : BRAND_FALLBACK_IMAGE;
@@ -146,6 +149,7 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
     price: apiDish.price,
     fullPrice: apiDish.fullPrice,
     halfPrice: apiDish.halfPrice,
+    compareAtPrice: apiDish.compareAtPrice,
     isVeg: true,
     description: apiDish.description || `Freshly prepared ${apiDish.name} at Hestiia.`,
     sourceDescription: null,
@@ -176,6 +180,48 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
     },
     available: apiDish.available !== false,
   };
+}
+
+export interface DishPriceOption {
+  key: 'base' | 'full' | 'half';
+  label: string;
+  shortLabel: string;
+  price: number;
+}
+
+/**
+ * Returns the distinct, non-duplicate price options configured for a dish
+ * across its normal selling price, full plate price, and half plate price.
+ */
+export function getDishPriceOptions(
+  dish?: Pick<Dish, 'price' | 'fullPrice' | 'halfPrice'> | null
+): DishPriceOption[] {
+  if (!dish) return [];
+  const hasFull = typeof dish.fullPrice === 'number' && dish.fullPrice >= 0;
+  const hasHalf = typeof dish.halfPrice === 'number' && dish.halfPrice >= 0;
+  const hasBase = typeof dish.price === 'number' && dish.price >= 0;
+
+  const options: DishPriceOption[] = [];
+
+  if (
+    hasBase &&
+    (!hasFull || dish.price !== dish.fullPrice) &&
+    (!hasHalf || dish.price !== dish.halfPrice || hasFull)
+  ) {
+    options.push({ key: 'base', label: 'Price', shortLabel: 'Price', price: dish.price });
+  }
+  if (hasFull) {
+    options.push({ key: 'full', label: 'Full Plate', shortLabel: 'Full', price: dish.fullPrice! });
+  }
+  if (hasHalf) {
+    options.push({ key: 'half', label: 'Half Plate', shortLabel: 'Half', price: dish.halfPrice! });
+  }
+
+  if (options.length === 0) {
+    options.push({ key: 'base', label: 'Price', shortLabel: 'Price', price: dish.price ?? 0 });
+  }
+
+  return options;
 }
 
 /**

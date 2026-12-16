@@ -25,7 +25,7 @@ import {
   type Dish,
   type MenuCategory,
 } from '../types/menu'
-import { menuService, toViewCategory, toViewDish } from '../services/menu.service'
+import { menuService, toViewCategory, toViewDish, getDishPriceOptions } from '../services/menu.service'
 
 export default function MenuPreview() {
   const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart, isCartOpen } = useCart()
@@ -36,7 +36,7 @@ export default function MenuPreview() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default')
-  const [selectedPortions, setSelectedPortions] = useState<Record<string, 'full' | 'half'>>({})
+  const [selectedPortions, setSelectedPortions] = useState<Record<string, 'base' | 'full' | 'half'>>({})
 
   const shouldReduceMotion = useReducedMotion()
 
@@ -140,22 +140,16 @@ export default function MenuPreview() {
     const imageSrc = dish.image?.src || cat?.fallbackImage.src || '/brand/logo.webp'
     const imageSrcSmall = dish.image?.srcSmall || cat?.fallbackImage.srcSmall || '/brand/logo.webp'
     const imageAlt = dish.image?.alt || `${dish.name} — pure vegetarian dining at Hestiia`
-    const hasFull = typeof dish.fullPrice === 'number' && dish.fullPrice > 0
-    const hasHalf = typeof dish.halfPrice === 'number' && dish.halfPrice > 0
-    const hasBothPortions = hasFull && hasHalf && dish.fullPrice !== dish.halfPrice
-    const defaultPortion: 'full' | 'half' | undefined = hasFull ? 'full' : hasHalf ? 'half' : undefined
-    const activePortion = selectedPortions[dish.id] || defaultPortion
-    const activePrice =
-      activePortion === 'half' && hasHalf
-        ? dish.halfPrice!
-        : activePortion === 'full' && hasFull
-        ? dish.fullPrice!
-        : dish.price
-    const cartKey = activePortion && (hasBothPortions || hasHalf) ? `${dish.id}::${activePortion}` : dish.id
+    const priceOptions = getDishPriceOptions(dish)
+    const activeOption = priceOptions.find((o) => o.key === selectedPortions[dish.id]) || priceOptions[0]
+    const activePortion = activeOption.key
+    const activePrice = activeOption.price
+    const hasMultiplePrices = priceOptions.length > 1
+    const cartKey = activePortion === 'base' ? dish.id : `${dish.id}::${activePortion}`
     const cartLabel =
-      activePortion === 'half' && hasHalf
+      activePortion === 'half'
         ? `${dish.name} (Half Plate)`
-        : activePortion === 'full' && hasBothPortions
+        : activePortion === 'full' && hasMultiplePrices
         ? `${dish.name} (Full Plate)`
         : dish.name
     const quantity = getItemQuantity(cartKey)
@@ -372,50 +366,34 @@ export default function MenuPreview() {
 
           {/* Upgraded Add to Cart / Stepper Bar */}
           <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
-            {hasBothPortions && (
-              <div style={{ display: 'flex', gap: '6px', marginBottom: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPortions((prev) => ({ ...prev, [dish.id]: 'full' }))}
-                  style={{
-                    flex: 1,
-                    padding: '5px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    border:
-                      activePortion === 'full'
-                        ? '1px solid var(--color-brass)'
-                        : '1px solid rgba(184, 154, 100, 0.25)',
-                    backgroundColor:
-                      activePortion === 'full' ? 'rgba(200, 169, 126, 0.2)' : 'rgba(14, 22, 18, 0.7)',
-                    color: activePortion === 'full' ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.72)',
-                  }}
-                >
-                  Full · ₹{dish.fullPrice}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPortions((prev) => ({ ...prev, [dish.id]: 'half' }))}
-                  style={{
-                    flex: 1,
-                    padding: '5px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    border:
-                      activePortion === 'half'
-                        ? '1px solid var(--color-brass)'
-                        : '1px solid rgba(184, 154, 100, 0.25)',
-                    backgroundColor:
-                      activePortion === 'half' ? 'rgba(200, 169, 126, 0.2)' : 'rgba(14, 22, 18, 0.7)',
-                    color: activePortion === 'half' ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.72)',
-                  }}
-                >
-                  Half · ₹{dish.halfPrice}
-                </button>
+            {hasMultiplePrices && (
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                {priceOptions.map((opt) => {
+                  const isActive = activePortion === opt.key
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setSelectedPortions((prev) => ({ ...prev, [dish.id]: opt.key }))}
+                      style={{
+                        flex: 1,
+                        minWidth: '72px',
+                        padding: '5px 8px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: isActive
+                          ? '1px solid var(--color-brass)'
+                          : '1px solid rgba(184, 154, 100, 0.25)',
+                        backgroundColor: isActive ? 'rgba(200, 169, 126, 0.2)' : 'rgba(14, 22, 18, 0.7)',
+                        color: isActive ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.72)',
+                      }}
+                    >
+                      {opt.shortLabel} · ₹{opt.price}
+                    </button>
+                  )
+                })}
               </div>
             )}
 
@@ -429,9 +407,22 @@ export default function MenuPreview() {
             >
               <div>
                 <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.5)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {activePortion === 'half' ? 'Half Plate' : hasFull || hasBothPortions ? 'Full Plate' : 'Price'}
+                  {activeOption.label}
                 </span>
-                <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                  <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
+                  {dish.compareAtPrice && dish.compareAtPrice > activePrice && (
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        color: 'rgba(246, 239, 228, 0.45)',
+                        textDecoration: 'line-through',
+                      }}
+                    >
+                      ₹{dish.compareAtPrice}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {quantity > 0 ? (
