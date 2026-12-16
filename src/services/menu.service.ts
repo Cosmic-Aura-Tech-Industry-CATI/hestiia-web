@@ -32,18 +32,19 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
     ? raw.fullDescription.trim()
     : undefined;
 
-  const rawPrice = Number(raw?.price);
-  const price = !isNaN(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
-
   const rawFullPrice = Number(raw?.fullPrice);
-  const fullPrice = raw?.fullPrice !== undefined && raw?.fullPrice !== null && !isNaN(rawFullPrice) && rawFullPrice > 0
+  const fullPrice = raw?.fullPrice !== undefined && raw?.fullPrice !== null && !isNaN(rawFullPrice) && rawFullPrice >= 0
     ? rawFullPrice
     : undefined;
 
   const rawHalfPrice = Number(raw?.halfPrice);
-  const halfPrice = raw?.halfPrice !== undefined && raw?.halfPrice !== null && !isNaN(rawHalfPrice) && rawHalfPrice > 0
+  const halfPrice = raw?.halfPrice !== undefined && raw?.halfPrice !== null && !isNaN(rawHalfPrice) && rawHalfPrice >= 0
     ? rawHalfPrice
     : undefined;
+
+  const rawPrice = Number(raw?.price);
+  const hasBasePrice = raw?.price !== undefined && raw?.price !== null && !isNaN(rawPrice) && rawPrice >= 0;
+  const price = hasBasePrice ? rawPrice : (fullPrice ?? halfPrice ?? 0);
 
   const rawCompare = Number(raw?.compareAtPrice);
   const compareAtPrice =
