@@ -33,17 +33,17 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
     : undefined;
 
   const rawFullPrice = Number(raw?.fullPrice);
-  const fullPrice = raw?.fullPrice !== undefined && raw?.fullPrice !== null && !isNaN(rawFullPrice) && rawFullPrice >= 0
+  const fullPrice = raw?.fullPrice !== undefined && raw?.fullPrice !== null && !isNaN(rawFullPrice) && rawFullPrice > 0
     ? rawFullPrice
     : undefined;
 
   const rawHalfPrice = Number(raw?.halfPrice);
-  const halfPrice = raw?.halfPrice !== undefined && raw?.halfPrice !== null && !isNaN(rawHalfPrice) && rawHalfPrice >= 0
+  const halfPrice = raw?.halfPrice !== undefined && raw?.halfPrice !== null && !isNaN(rawHalfPrice) && rawHalfPrice > 0
     ? rawHalfPrice
     : undefined;
 
   const rawPrice = Number(raw?.price);
-  const hasBasePrice = raw?.price !== undefined && raw?.price !== null && !isNaN(rawPrice) && rawPrice >= 0;
+  const hasBasePrice = raw?.price !== undefined && raw?.price !== null && !isNaN(rawPrice) && rawPrice > 0;
   const price = hasBasePrice ? rawPrice : (fullPrice ?? halfPrice ?? 0);
 
   const rawCompare = Number(raw?.compareAtPrice);
@@ -198,9 +198,9 @@ export function getDishPriceOptions(
   dish?: Pick<Dish, 'price' | 'fullPrice' | 'halfPrice'> | null
 ): DishPriceOption[] {
   if (!dish) return [];
-  const hasFull = typeof dish.fullPrice === 'number' && dish.fullPrice >= 0;
-  const hasHalf = typeof dish.halfPrice === 'number' && dish.halfPrice >= 0;
-  const hasBase = typeof dish.price === 'number' && dish.price >= 0;
+  const hasFull = typeof dish.fullPrice === 'number' && dish.fullPrice > 0;
+  const hasHalf = typeof dish.halfPrice === 'number' && dish.halfPrice > 0;
+  const hasBase = typeof dish.price === 'number' && dish.price > 0;
 
   const options: DishPriceOption[] = [];
 
