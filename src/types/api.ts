@@ -42,7 +42,7 @@ export interface CartItem {
   quantity: number;
   image?: string;
   isVeg?: boolean;
-  portion?: 'full' | 'half';
+  portion?: 'base' | 'full' | 'half';
   notes?: string;
 }
 
@@ -53,7 +53,7 @@ export interface OrderItem {
   quantity: number;
   total: number;
   image?: string;
-  portion?: 'full' | 'half';
+  portion?: 'base' | 'full' | 'half';
 }
 
 export interface CreateOrderDto {

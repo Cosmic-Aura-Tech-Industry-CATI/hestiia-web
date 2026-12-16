@@ -14,7 +14,7 @@ export interface CartItem {
   quantity: number;
   image?: string;
   isVeg: boolean;
-  portion?: 'full' | 'half';
+  portion?: 'base' | 'full' | 'half';
   notes?: string;
 }
 
@@ -36,7 +36,7 @@ export interface CartContextType {
           price: number;
           image?: string;
           isVeg?: boolean;
-          portion?: 'full' | 'half';
+          portion?: 'base' | 'full' | 'half';
         },
     quantity?: number,
     notes?: string
@@ -222,7 +222,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             price: number;
             image?: string;
             isVeg?: boolean;
-            portion?: 'full' | 'half';
+            portion?: 'base' | 'full' | 'half';
           },
       quantity = 1,
       notes?: string
