@@ -11,6 +11,8 @@ export interface ApiFoodItem {
   description: string;
   fullDescription?: string;
   price: number;
+  fullPrice?: number;
+  halfPrice?: number;
   compareAtPrice?: number;
   image: string;
   isVeg: boolean;
@@ -40,6 +42,7 @@ export interface CartItem {
   quantity: number;
   image?: string;
   isVeg?: boolean;
+  portion?: 'full' | 'half';
   notes?: string;
 }
 
@@ -50,6 +53,7 @@ export interface OrderItem {
   quantity: number;
   total: number;
   image?: string;
+  portion?: 'full' | 'half';
 }
 
 export interface CreateOrderDto {
