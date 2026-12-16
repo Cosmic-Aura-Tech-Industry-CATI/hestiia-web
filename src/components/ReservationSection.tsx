@@ -36,10 +36,8 @@ export default function ReservationSection() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const selectedDateClosed = isDateClosed(formData.date)
-  const isBookingBlocked = isClosedToday || !isTableReservationOpen || selectedDateClosed
-  const bookingBlockReason = isClosedToday
-    ? closureBannerMessage || 'Today the restaurant is closed. Table reservations cannot be submitted.'
-    : selectedDateClosed
+  const isBookingBlocked = !isTableReservationOpen || selectedDateClosed
+  const bookingBlockReason = selectedDateClosed
     ? `Restaurant is closed on ${scheduledClosureDate}${
         scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
       }. Please choose another date.`
@@ -333,9 +331,7 @@ export default function ReservationSection() {
                     opacity: isSubmitting || isBookingBlocked ? 0.55 : 1,
                   }}
                 >
-                  {isClosedToday
-                    ? 'Restaurant Closed Today'
-                    : selectedDateClosed
+                  {selectedDateClosed
                     ? 'Selected Date Closed'
                     : !isTableReservationOpen
                     ? 'Reservations Paused'

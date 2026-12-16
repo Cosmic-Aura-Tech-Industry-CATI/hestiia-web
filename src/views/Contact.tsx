@@ -182,10 +182,8 @@ export default function Contact() {
   }
 
   const isBookingDateClosed = isDateClosed(formData.date)
-  const isBookingBlocked = isClosedToday || !isTableReservationOpen || isBookingDateClosed
-  const bookingBlockReason = isClosedToday
-    ? closureBannerMessage || 'Today the restaurant is closed. Table reservations cannot be submitted.'
-    : isBookingDateClosed
+  const isBookingBlocked = !isTableReservationOpen || isBookingDateClosed
+  const bookingBlockReason = isBookingDateClosed
     ? `Restaurant is closed on ${scheduledClosureDate}${
         scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
       }. Please pick another date.`
@@ -293,10 +291,8 @@ export default function Contact() {
   }
 
   const isPartyDateClosed = isDateClosed(partyFormData.preferredDate)
-  const isPartyBlocked = isClosedToday || isPartyDateClosed
-  const partyBlockReason = isClosedToday
-    ? closureBannerMessage || 'Today the restaurant is closed. Party inquiries cannot be submitted.'
-    : isPartyDateClosed
+  const isPartyBlocked = isPartyDateClosed
+  const partyBlockReason = isPartyDateClosed
     ? `Restaurant is closed on ${scheduledClosureDate}${
         scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
       }. Please select another date.`
@@ -878,9 +874,7 @@ export default function Contact() {
                       transition: 'transform 0.2s ease',
                     }}
                   >
-                    {isClosedToday
-                      ? 'Restaurant Closed Today'
-                      : isBookingDateClosed
+                    {isBookingDateClosed
                       ? 'Selected Date Closed'
                       : !isTableReservationOpen
                       ? 'Reservations Paused'
@@ -1253,9 +1247,7 @@ export default function Contact() {
                     }}
                   >
                     <Send size={16} />
-                    {isClosedToday
-                      ? 'Restaurant Closed Today'
-                      : isPartyDateClosed
+                    {isPartyDateClosed
                       ? 'Selected Date Closed'
                       : isPartySubmitting
                       ? 'Sending Request to Banquet Team...'
