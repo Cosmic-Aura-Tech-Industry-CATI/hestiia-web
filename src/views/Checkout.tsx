@@ -196,6 +196,7 @@ export default function Checkout() {
           quantity: i.quantity,
           total: i.price * i.quantity,
           image: i.image,
+          portion: i.portion,
         })),
         paymentMethod: formData.paymentMethod,
         notes: formData.notes.trim() || undefined,
