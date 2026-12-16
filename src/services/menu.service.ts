@@ -35,6 +35,16 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
   const rawPrice = Number(raw?.price);
   const price = !isNaN(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
 
+  const rawFullPrice = Number(raw?.fullPrice);
+  const fullPrice = raw?.fullPrice !== undefined && raw?.fullPrice !== null && !isNaN(rawFullPrice) && rawFullPrice > 0
+    ? rawFullPrice
+    : undefined;
+
+  const rawHalfPrice = Number(raw?.halfPrice);
+  const halfPrice = raw?.halfPrice !== undefined && raw?.halfPrice !== null && !isNaN(rawHalfPrice) && rawHalfPrice > 0
+    ? rawHalfPrice
+    : undefined;
+
   const rawCompare = Number(raw?.compareAtPrice);
   const compareAtPrice = !isNaN(rawCompare) && rawCompare > price ? rawCompare : undefined;
 
@@ -56,6 +66,8 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
     description,
     fullDescription,
     price,
+    fullPrice,
+    halfPrice,
     compareAtPrice,
     image,
     isVeg: raw?.isVeg !== false,
@@ -132,6 +144,8 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
     suggestedName: null,
     categoryId: catId,
     price: apiDish.price,
+    fullPrice: apiDish.fullPrice,
+    halfPrice: apiDish.halfPrice,
     isVeg: true,
     description: apiDish.description || `Freshly prepared ${apiDish.name} at Hestiia.`,
     sourceDescription: null,

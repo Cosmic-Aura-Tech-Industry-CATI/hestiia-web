@@ -19,12 +19,25 @@ export default function DishDetail() {
 
   const { addToCart, getItemQuantity, openCart } = useCart()
   const [selectedQty, setSelectedQty] = useState<number>(1)
+  const [selectedPortion, setSelectedPortion] = useState<'full' | 'half' | undefined>(undefined)
   const [justAdded, setJustAdded] = useState<boolean>(false)
   const [dishReviews, setDishReviews] = useState<ReviewItem[]>([])
 
   const [dish, setDish] = useState<Dish | null>(null)
   const [category, setCategory] = useState<MenuCategory | null>(null)
   const [isLoadingDish, setIsLoadingDish] = useState<boolean>(true)
+
+  const hasFull = typeof dish?.fullPrice === 'number' && dish.fullPrice > 0
+  const hasHalf = typeof dish?.halfPrice === 'number' && dish.halfPrice > 0
+  const hasBothPortions = Boolean(hasFull && hasHalf && dish?.fullPrice !== dish?.halfPrice)
+  const activePortion: 'full' | 'half' | undefined =
+    selectedPortion || (hasFull ? 'full' : hasHalf ? 'half' : undefined)
+  const activePrice =
+    activePortion === 'half' && hasHalf
+      ? dish!.halfPrice!
+      : activePortion === 'full' && hasFull
+      ? dish!.fullPrice!
+      : dish?.price ?? 0
 
   // Fetch live dish details from backend so newly created or edited dishes render accurately
   useEffect(() => {
@@ -115,18 +128,28 @@ export default function DishDetail() {
     )
   }
 
-  const currentInCart = getItemQuantity(dish.id)
+  const cartKey =
+    activePortion && (hasBothPortions || hasHalf) ? `${dish.id}::${activePortion}` : dish.id
+  const cartLabel =
+    activePortion === 'half' && hasHalf
+      ? `${dish.name} (Half Plate)`
+      : activePortion === 'full' && hasBothPortions
+      ? `${dish.name} (Full Plate)`
+      : dish.name
+  const currentInCart = getItemQuantity(cartKey)
   const imageSrc = dish.image?.src || category?.fallbackImage.src
   const imageSrcSmall = dish.image?.srcSmall || category?.fallbackImage.srcSmall
 
   const handleAddToCart = () => {
     addToCart(
       {
-        id: dish.id,
-        name: dish.name,
-        price: dish.price,
+        id: cartKey,
+        serverDishId: dish.id,
+        name: cartLabel,
+        price: activePrice,
         image: imageSrcSmall,
         isVeg: true,
+        portion: activePortion,
       },
       selectedQty
     )
@@ -190,8 +213,24 @@ export default function DishDetail() {
                   color: 'var(--color-brass)',
                 }}
               >
-                ₹{dish.price}
+                ₹{activePrice}
               </span>
+
+              {(hasFull || hasHalf) && (
+                <span
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-brass-light)',
+                    backgroundColor: 'rgba(200, 169, 126, 0.14)',
+                    padding: '4px 10px',
+                    borderRadius: '4px',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
+                    fontWeight: 600,
+                  }}
+                >
+                  {activePortion === 'half' ? 'Half Plate' : 'Full Plate'}
+                </span>
+              )}
 
               {dish.portion && (
                 <span
@@ -356,9 +395,56 @@ export default function DishDetail() {
                   </div>
                 </div>
 
+                {hasBothPortions && (
+                  <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPortion('full')}
+                      style={{
+                        flex: 1,
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border:
+                          activePortion === 'full'
+                            ? '1.5px solid var(--color-brass)'
+                            : '1px solid rgba(184, 154, 100, 0.25)',
+                        backgroundColor:
+                          activePortion === 'full' ? 'rgba(200, 169, 126, 0.2)' : 'rgba(22, 17, 14, 0.85)',
+                        color: activePortion === 'full' ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.78)',
+                      }}
+                    >
+                      Full Plate · ₹{dish.fullPrice}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPortion('half')}
+                      style={{
+                        flex: 1,
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border:
+                          activePortion === 'half'
+                            ? '1.5px solid var(--color-brass)'
+                            : '1px solid rgba(184, 154, 100, 0.25)',
+                        backgroundColor:
+                          activePortion === 'half' ? 'rgba(200, 169, 126, 0.2)' : 'rgba(22, 17, 14, 0.85)',
+                        color: activePortion === 'half' ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.78)',
+                      }}
+                    >
+                      Half Plate · ₹{dish.halfPrice}
+                    </button>
+                  </div>
+                )}
+
                 {/* Subtotal Display */}
                 <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-brass-light)' }}>
-                  Total: ₹{dish.price * selectedQty}
+                  Total: ₹{activePrice * selectedQty}
                 </span>
               </div>
 
@@ -395,7 +481,7 @@ export default function DishDetail() {
                   ) : (
                     <>
                       <ShoppingBag size={16} />
-                      <span>Add to Order · ₹{dish.price * selectedQty}</span>
+                      <span>Add to Order · ₹{activePrice * selectedQty}</span>
                     </>
                   )}
                 </button>
