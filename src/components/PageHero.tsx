@@ -8,7 +8,7 @@ interface PageHeroProps {
   eyebrow?: string
   title: string
   accentWord?: string
-  intro: string
+  intro?: string
   currentPage: string
   breadcrumbs?: { label: string; path?: string }[]
 }
@@ -137,19 +137,21 @@ export default function PageHero({
         />
 
         {/* One-Line Intro */}
-        <p
-          style={{
-            fontFamily: 'var(--font-sans)',
-            fontSize: 'clamp(13px, 1.4vw, 15px)',
-            fontWeight: 300,
-            lineHeight: 1.6,
-            color: 'rgba(246, 239, 228, 0.75)',
-            maxWidth: '760px',
-            margin: 0,
-          }}
-        >
-          {intro}
-        </p>
+        {intro && (
+          <p
+            style={{
+              fontFamily: 'var(--font-sans)',
+              fontSize: 'clamp(13px, 1.4vw, 15px)',
+              fontWeight: 300,
+              lineHeight: 1.6,
+              color: 'rgba(246, 239, 228, 0.75)',
+              maxWidth: '760px',
+              margin: 0,
+            }}
+          >
+            {intro}
+          </p>
+        )}
       </div>
     </section>
   )
