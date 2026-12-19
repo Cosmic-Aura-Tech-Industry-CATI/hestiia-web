@@ -9,6 +9,7 @@ import PageClosingCta from '../components/PageClosingCta'
 import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
 import { offersService } from '../services/offers.service'
+import DeliveryRadiusNotice from '../components/ui/DeliveryRadiusNotice'
 import type { Offer } from '../types/api'
 
 export default function Cart() {
@@ -246,7 +247,13 @@ export default function Cart() {
                       </div>
 
                       <div style={{ marginTop: '6px', fontSize: '14px', color: 'var(--color-brass)', fontWeight: 600 }}>
-                        ₹{item.price} each · <span style={{ color: '#F6EFE4' }}>₹{item.price * item.quantity}</span>
+                        {item.isMrp && Number(item.price) <= 0 ? (
+                          <span>On MRP · Incl. of all taxes</span>
+                        ) : (
+                          <>
+                            ₹{item.price} each · <span style={{ color: '#F6EFE4' }}>₹{item.price * item.quantity}</span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -514,6 +521,9 @@ export default function Cart() {
                       </button>
                     ))}
                   </div>
+                  {fulfillmentType === 'delivery' && (
+                    <DeliveryRadiusNotice variant="compact" style={{ marginTop: '10px' }} />
+                  )}
                 </div>
 
                 {/* Line Items */}
