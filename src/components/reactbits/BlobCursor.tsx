@@ -18,17 +18,32 @@ export default function BlobCursor() {
     if (isTouch || isReducedMotion) return
     setIsVisible(true)
 
+    let isHoveringRef = false
+    let isScrolling = false
+    let scrollTimeout: ReturnType<typeof setTimeout> | null = null
+
+    const handleScroll = () => {
+      isScrolling = true
+      if (scrollTimeout) clearTimeout(scrollTimeout)
+      scrollTimeout = setTimeout(() => {
+        isScrolling = false
+      }, 150)
+    }
+
     const handleMouseMove = (e: MouseEvent) => {
       cursorX.set(e.clientX)
       cursorY.set(e.clientY)
     }
 
     const handleMouseOver = (e: MouseEvent) => {
+      if (isScrolling) return
       const target = e.target as HTMLElement
-      if (target && (target.closest('a') || target.closest('button') || target.closest('[data-magnetic]'))) {
-        setIsHoveringInteractive(true)
-      } else {
-        setIsHoveringInteractive(false)
+      const next = Boolean(
+        target && (target.closest('a') || target.closest('button') || target.closest('[data-magnetic]'))
+      )
+      if (next !== isHoveringRef) {
+        isHoveringRef = next
+        setIsHoveringInteractive(next)
       }
     }
 
@@ -40,12 +55,15 @@ export default function BlobCursor() {
       setIsVisible(true)
     }
 
+    window.addEventListener('scroll', handleScroll, { passive: true })
     window.addEventListener('mousemove', handleMouseMove, { passive: true })
     window.addEventListener('mouseover', handleMouseOver, { passive: true })
     document.addEventListener('mouseleave', handleMouseLeave)
     document.addEventListener('mouseenter', handleMouseEnter)
 
     return () => {
+      if (scrollTimeout) clearTimeout(scrollTimeout)
+      window.removeEventListener('scroll', handleScroll)
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseover', handleMouseOver)
       document.removeEventListener('mouseleave', handleMouseLeave)

@@ -74,9 +74,14 @@ export default function FaqSection() {
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    name: 'Hestiia Restaurant Frequently Asked Questions',
+    description:
+      'Frequently asked questions about Hestiia Restaurant in Shyam Nagar, Kanpur — location, pure vegetarian menu, pricing, delivery, parking, and table reservations.',
+    dateModified: '2026-12-19',
     mainEntity: FAQS.map((faq) => ({
       '@type': 'Question',
       name: faq.question,
+      text: faq.question,
       acceptedAnswer: {
         '@type': 'Answer',
         text: faq.answer,
@@ -179,46 +184,48 @@ export default function FaqSection() {
                   transition: 'border-color 0.25s ease, background-color 0.25s ease',
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => toggle(index)}
-                  aria-expanded={isOpen}
-                  style={{
-                    width: '100%',
-                    padding: '20px 24px',
-                    background: 'none',
-                    border: 'none',
-                    textAlign: 'left',
-                    color: 'var(--color-text-inverse)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '16px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span
+                <h3 id={`faq-question-${index}`} style={{ margin: 0, fontWeight: 500 }}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(index)}
+                    aria-expanded={isOpen}
                     style={{
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: '15px',
-                      fontWeight: 500,
-                      color: isOpen ? 'var(--color-brass)' : 'rgba(246, 239, 228, 0.95)',
-                      lineHeight: 1.4,
-                      transition: 'color 0.2s ease',
+                      width: '100%',
+                      padding: '20px 24px',
+                      background: 'none',
+                      border: 'none',
+                      textAlign: 'left',
+                      color: 'var(--color-text-inverse)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '16px',
+                      cursor: 'pointer',
                     }}
                   >
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    style={{
-                      flexShrink: 0,
-                      color: 'var(--color-brass)',
-                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                    }}
-                  />
-                </button>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: '15px',
+                        fontWeight: 500,
+                        color: isOpen ? 'var(--color-brass)' : 'rgba(246, 239, 228, 0.95)',
+                        lineHeight: 1.4,
+                        transition: 'color 0.2s ease',
+                      }}
+                    >
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      style={{
+                        flexShrink: 0,
+                        color: 'var(--color-brass)',
+                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                      }}
+                    />
+                  </button>
+                </h3>
 
                 {isOpen && (
                   <div
@@ -261,6 +268,72 @@ export default function FaqSection() {
           <span>
             <strong>100% Pure Vegetarian Assurance:</strong> All dairy, oils, sauces, and spices are strictly plant and milk-based.
           </span>
+        </div>
+
+        {/* Structured Dining & Services Quick Overview Table (SEO / AEO / Snippet Ready) */}
+        <div style={{ marginTop: '36px' }}>
+          <h3
+            id="dining-overview-heading"
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '20px',
+              fontWeight: 400,
+              color: 'var(--color-text-inverse)',
+              textAlign: 'center',
+              margin: '0 0 14px 0',
+            }}
+          >
+            Hestiia Dining &amp; Services at a Glance
+          </h3>
+          <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid rgba(184, 154, 100, 0.2)' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontFamily: 'var(--font-sans)',
+                fontSize: '13px',
+                color: 'rgba(246, 239, 228, 0.85)',
+                backgroundColor: 'rgba(31, 26, 22, 0.7)',
+              }}
+            >
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(184, 154, 100, 0.25)', color: 'var(--color-brass)', textAlign: 'left' }}>
+                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Service</th>
+                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Availability</th>
+                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Pricing / Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: '1px solid rgba(184, 154, 100, 0.12)' }}>
+                  <td style={{ padding: '11px 16px', fontWeight: 500 }}>Family Dine-In</td>
+                  <td style={{ padding: '11px 16px' }}>11:00 AM – 11:00 PM (Daily)</td>
+                  <td style={{ padding: '11px 16px' }}>₹200 – ₹400 per person · 100% Pure Veg</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid rgba(184, 154, 100, 0.12)' }}>
+                  <td style={{ padding: '11px 16px', fontWeight: 500 }}>Home Delivery &amp; Takeaway</td>
+                  <td style={{ padding: '11px 16px' }}>Shyam Nagar &amp; Nearby Areas</td>
+                  <td style={{ padding: '11px 16px' }}>Direct website order &amp; live tracking</td>
+                </tr>
+                <tr>
+                  <td style={{ padding: '11px 16px', fontWeight: 500 }}>Full Restaurant Party Booking</td>
+                  <td style={{ padding: '11px 16px' }}>Advance Reservation</td>
+                  <td style={{ padding: '11px 16px' }}>Event Menus: ₹699 / ₹799 / ₹949 (+ GST) per guest</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p
+            style={{
+              textAlign: 'center',
+              fontSize: '11.5px',
+              color: 'rgba(246, 239, 228, 0.55)',
+              marginTop: '14px',
+              marginBottom: 0,
+            }}
+          >
+            Restaurant information last updated:{' '}
+            <time dateTime="2026-12-19">December 19, 2026</time>
+          </p>
         </div>
       </div>
     </section>

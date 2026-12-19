@@ -1,7 +1,7 @@
-import paneerImg from '../assets/images/paneer_butter_masala.jpg'
-import noodlesImg from '../assets/images/chinese_noodles.jpg'
-import snacksImg from '../assets/images/fast_food_snacks.jpg'
-import dessertImg from '../assets/images/dessert_kheer.jpg'
+import paneerImg from '../assets/images/paneer_butter_masala.webp'
+import noodlesImg from '../assets/images/chinese_noodles.webp'
+import snacksImg from '../assets/images/fast_food_snacks.webp'
+import dessertImg from '../assets/images/dessert_kheer.webp'
 
 export interface CuisineCategory {
   id: string

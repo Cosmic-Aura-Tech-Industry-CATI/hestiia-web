@@ -21,22 +21,9 @@ class SmoothScroller {
       return
     }
 
-    // Ticker integration with GSAP
-    gsap.ticker.add(this.update)
-    gsap.ticker.lagSmoothing(0)
-
-    // Window scroll events update GSAP ScrollTrigger
-    window.addEventListener('scroll', this.onScroll, { passive: true })
-  }
-
-  private onScroll = () => {
-    ScrollTrigger.update()
-  }
-
-  private update = () => {
-    if (this.isDestroyed || this.isReducedMotion) return
-    // ScrollTrigger will be kept updated
-    ScrollTrigger.update()
+    // Let GSAP ScrollTrigger handle native scroll tracking efficiently
+    // (avoiding redundant ScrollTrigger.update() calls on every idle animation frame)
+    gsap.ticker.lagSmoothing(500, 33)
   }
 
   scrollTo(target: string | number | HTMLElement, options?: { offset?: number; duration?: number }) {
@@ -72,10 +59,6 @@ class SmoothScroller {
 
   destroy() {
     this.isDestroyed = true
-    if (typeof window !== 'undefined') {
-      gsap.ticker.remove(this.update)
-      window.removeEventListener('scroll', this.onScroll)
-    }
   }
 }
 

@@ -153,6 +153,9 @@ function ReelCard({ reel, isDesktop, isDuplicate = false }: ReelCardProps) {
             alt=""
             aria-hidden="true"
             loading="lazy"
+            decoding="async"
+            width={360}
+            height={640}
             className="hz-reels-poster"
             onError={(e) => {
               ;(e.currentTarget as HTMLElement).style.display = 'none'
