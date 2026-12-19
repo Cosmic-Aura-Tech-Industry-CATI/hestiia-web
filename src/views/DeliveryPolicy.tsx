@@ -31,7 +31,7 @@ export default function DeliveryPolicy() {
               1. Certified Delivery Partners
             </h2>
             <p>
-              Online food delivery is managed and fulfilled by certified delivery executives via Zomato and Swiggy. Freshness-sealed, pure-vegetarian packaging is used for all orders.
+              Direct online food delivery placed through our website is available strictly within a <strong>2 km radius</strong> of Hestiia Restaurant (1-B, Ram Puram, Shyam Nagar, Kanpur). For locations beyond 2 km, guests can choose direct restaurant takeaway pickup or check availability via Zomato and Swiggy. Freshness-sealed, pure-vegetarian packaging is used for all orders.
             </p>
             <div style={{ display: 'flex', gap: '16px', marginTop: '12px', flexWrap: 'wrap' }}>
               <a

@@ -21,13 +21,13 @@ import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
 import { ordersService } from '../services/orders.service'
 import { uploadService } from '../services/upload.service'
-import { deliveryService } from '../services/delivery.service'
 import { loyaltyService } from '../services/loyalty.service'
 import { paymentsService } from '../services/payments.service'
 import { pricingService } from '../services/pricing.service'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
+import DeliveryRadiusNotice from '../components/ui/DeliveryRadiusNotice'
 import { saveRecentOrder } from '../utils/recentOrders'
-import type { CreateOrderDto, ServiceabilityCheckResult, LoyaltyProfileResponse, BillQuoteBreakdown } from '../types/api'
+import type { CreateOrderDto, LoyaltyProfileResponse, BillQuoteBreakdown } from '../types/api'
 
 export default function Checkout() {
   const {
@@ -86,8 +86,6 @@ export default function Checkout() {
   const [isSubmittingUtr, setIsSubmittingUtr] = useState(false)
   const [upiSubmitError, setUpiSubmitError] = useState<string | null>(null)
   const [pincode, setPincode] = useState('')
-  const [isCheckingPincode, setIsCheckingPincode] = useState(false)
-  const [serviceability, setServiceability] = useState<ServiceabilityCheckResult | null>(null)
 
   useEffect(() => {
     if (!items || items.length === 0) {
@@ -112,19 +110,6 @@ export default function Checkout() {
     }, 250)
     return () => clearTimeout(timer)
   }, [items, fulfillmentType, promoCode, pincode])
-
-  const handleCheckPincode = async () => {
-    if (!pincode.trim()) return
-    try {
-      setIsCheckingPincode(true)
-      const res = await deliveryService.checkServiceability(pincode.trim(), formData.address)
-      setServiceability(res)
-    } catch {
-      setServiceability(null)
-    } finally {
-      setIsCheckingPincode(false)
-    }
-  }
 
   const handleProofSelected = async (file: File | null) => {
     if (!file) {
@@ -477,6 +462,7 @@ export default function Checkout() {
               {/* Delivery Address (if Delivery selected) */}
               {fulfillmentType === 'delivery' && (
                 <div style={{ marginBottom: '16px' }}>
+                  <DeliveryRadiusNotice variant="full" style={{ marginBottom: '12px' }} />
                   <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', marginBottom: '6px' }}>
                     Delivery Address (Kanpur) *
                   </label>
@@ -522,65 +508,26 @@ export default function Checkout() {
                     }}
                   />
 
-                  {/* Pincode Serviceability Check */}
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="postal-code"
-                      maxLength={6}
-                      placeholder="Delivery Pincode (e.g. 226001)"
-                      value={pincode}
-                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                      style={{
-                        flex: 1,
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: '#0E1612',
-                        border: '1px solid rgba(184, 154, 100, 0.25)',
-                        color: '#F6EFE4',
-                        fontSize: '13px',
-                        outline: 'none',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      disabled={isCheckingPincode || pincode.length < 6}
-                      onClick={handleCheckPincode}
-                      style={{
-                        padding: '10px 16px',
-                        borderRadius: '8px',
-                        border: '1px solid rgba(184, 154, 100, 0.4)',
-                        backgroundColor: 'rgba(184, 154, 100, 0.15)',
-                        color: 'var(--color-brass)',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        cursor: pincode.length < 6 ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      {isCheckingPincode ? 'Checking...' : 'Check'}
-                    </button>
-                  </div>
-
-                  {serviceability && (
-                    <div
-                      style={{
-                        marginTop: '8px',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        fontSize: '12px',
-                        backgroundColor: serviceability.serviceable
-                          ? 'rgba(16, 185, 129, 0.1)'
-                          : 'rgba(245, 158, 11, 0.1)',
-                        border: serviceability.serviceable
-                          ? '1px solid rgba(16, 185, 129, 0.35)'
-                          : '1px solid rgba(245, 158, 11, 0.35)',
-                        color: serviceability.serviceable ? '#6EE7B7' : '#FCD34D',
-                      }}
-                    >
-                      {serviceability.message}
-                    </div>
-                  )}
+                  {/* Delivery Pincode (Kanpur) */}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    placeholder="Delivery Pincode (e.g. 208013)"
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: '8px',
+                      backgroundColor: '#0E1612',
+                      border: '1px solid rgba(184, 154, 100, 0.25)',
+                      color: '#F6EFE4',
+                      fontSize: '13px',
+                      outline: 'none',
+                    }}
+                  />
                 </div>
               )}
 
@@ -714,10 +661,18 @@ export default function Checkout() {
                     <span>
                       {item.quantity} × {item.name}
                     </span>
-                    <span style={{ fontWeight: 600, color: '#F6EFE4' }}>₹{item.price * item.quantity}</span>
+                    <span style={{ fontWeight: 600, color: item.isMrp && Number(item.price) <= 0 ? 'var(--color-brass-light)' : '#F6EFE4' }}>
+                      {item.isMrp && Number(item.price) <= 0 ? 'On MRP' : `₹${item.price * item.quantity}`}
+                    </span>
                   </div>
                 ))}
               </div>
+
+              {items.some((i) => i.isMrp && Number(i.price) <= 0) && (
+                <p style={{ fontSize: '11.5px', color: 'var(--color-brass-light)', margin: '0 0 12px', lineHeight: 1.45 }}>
+                  * MRP items will be billed at actual printed MRP upon delivery / dine-in.
+                </p>
+              )}
 
               {/* Financial Breakup */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', borderTop: '1px solid rgba(184, 154, 100, 0.15)', paddingTop: '14px', marginBottom: '16px' }}>

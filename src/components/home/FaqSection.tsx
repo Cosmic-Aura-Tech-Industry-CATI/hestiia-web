@@ -45,7 +45,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Does Hestiia provide food delivery in Shyam Nagar and nearby areas?',
     answer:
-      'Yes, we provide fast pure vegetarian home delivery across Shyam Nagar, Ram Puram, Chakeri, Harjinder Nagar, Naubasta, Yashoda Nagar, and Kidwai Nagar. You can place orders directly through our website or via our delivery partners.',
+      'Yes, online home delivery from our website is available strictly within a 2 km radius of Hestiia Restaurant in Shyam Nagar, Kanpur. Takeaway pickup is available for all orders, and wider delivery coverage may also be available through our delivery partners.',
   },
   {
     question: 'What are the operating hours of Hestiia Restaurant?',

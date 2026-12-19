@@ -200,30 +200,32 @@ export default function DishDetail() {
           {/* Dish Specifications */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  fontSize: '32px',
-                  fontFamily: 'var(--font-sans)',
-                  fontWeight: 700,
-                  color: 'var(--color-brass)',
-                }}
-              >
-                ₹{activePrice}
-              </span>
+              {!(dish.isMrp && Number(activePrice) <= 0) && (
+                <span
+                  style={{
+                    fontSize: '32px',
+                    fontFamily: 'var(--font-sans)',
+                    fontWeight: 700,
+                    color: 'var(--color-brass)',
+                  }}
+                >
+                  ₹{activePrice}
+                </span>
+              )}
 
               {dish.isMrp && (
                 <span
                   style={{
-                    fontSize: '12px',
+                    fontSize: Number(activePrice) <= 0 ? '15px' : '12px',
                     color: 'var(--color-brass-light)',
                     backgroundColor: 'rgba(200, 169, 126, 0.14)',
-                    padding: '4px 10px',
+                    padding: Number(activePrice) <= 0 ? '8px 14px' : '4px 10px',
                     borderRadius: '4px',
                     border: '1px solid rgba(200, 169, 126, 0.35)',
                     fontWeight: 600,
                   }}
                 >
-                  MRP · Incl. of all taxes
+                  {Number(activePrice) <= 0 ? 'On MRP · Incl. of all taxes' : 'MRP · Incl. of all taxes'}
                 </span>
               )}
 

@@ -17,6 +17,7 @@ import {
 import Link from 'next/link'
 import { useCart } from '../context/CartContext'
 import WishlistButton from './ui/WishlistButton'
+import DeliveryRadiusNotice from './ui/DeliveryRadiusNotice'
 import FlowingMenu, { type FlowingMenuItem } from './reactbits/FlowingMenu'
 import {
   MENU_GROUPS,
@@ -410,22 +411,24 @@ export default function MenuPreview() {
                   {activeOption.label}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
+                  {!(dish.isMrp && Number(activePrice) <= 0) && (
+                    <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
+                  )}
                   {dish.isMrp && (
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: Number(activePrice) <= 0 ? '11px' : '10px',
                         fontWeight: 600,
                         letterSpacing: '0.04em',
                         textTransform: 'uppercase',
                         color: 'var(--color-brass-light)',
                         backgroundColor: 'rgba(200, 169, 126, 0.14)',
                         border: '1px solid rgba(200, 169, 126, 0.35)',
-                        padding: '2px 6px',
+                        padding: Number(activePrice) <= 0 ? '4px 8px' : '2px 6px',
                         borderRadius: '4px',
                       }}
                     >
-                      MRP · Incl. of all taxes
+                      {Number(activePrice) <= 0 ? 'On MRP · Incl. of all taxes' : 'MRP · Incl. of all taxes'}
                     </span>
                   )}
                 </div>
@@ -868,6 +871,8 @@ export default function MenuPreview() {
             </div>
           )}
         </div>
+
+        <DeliveryRadiusNotice variant="compact" style={{ marginBottom: '24px' }} />
 
         {/* Content Render: Skeleton Loader OR Error/Empty State OR View 1 (All Categories Sectioned) OR View 2 (Filtered Grid) */}
         {isLoadingMenu ? (

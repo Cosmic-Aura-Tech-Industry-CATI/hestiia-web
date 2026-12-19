@@ -6,6 +6,7 @@ import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../../context/CartContext';
 import { useRestaurant } from '../../context/RestaurantContext';
+import DeliveryRadiusNotice from '../ui/DeliveryRadiusNotice';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -275,7 +276,7 @@ export const CartDrawer: React.FC = () => {
                       </div>
 
                       <div style={{ marginTop: '4px', fontSize: '13px', color: 'var(--color-brass, #B89A64)', fontWeight: 600 }}>
-                        ₹{item.price * item.quantity}
+                        {item.isMrp && Number(item.price) <= 0 ? 'On MRP' : `₹${item.price * item.quantity}`}
                       </div>
                     </div>
 
@@ -364,6 +365,10 @@ export const CartDrawer: React.FC = () => {
                       ✕
                     </button>
                   </div>
+                )}
+
+                {fulfillmentType === 'delivery' && (
+                  <DeliveryRadiusNotice variant="compact" style={{ marginBottom: '12px' }} />
                 )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px', fontSize: '13px' }}>
