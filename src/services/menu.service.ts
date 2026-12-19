@@ -46,11 +46,7 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
   const hasBasePrice = raw?.price !== undefined && raw?.price !== null && !isNaN(rawPrice) && rawPrice > 0;
   const price = hasBasePrice ? rawPrice : (fullPrice ?? halfPrice ?? 0);
 
-  const rawCompare = Number(raw?.compareAtPrice);
-  const compareAtPrice =
-    raw?.compareAtPrice !== undefined && raw?.compareAtPrice !== null && !isNaN(rawCompare) && rawCompare > 0
-      ? rawCompare
-      : undefined;
+  const isMrp = Boolean(raw?.isMrp);
 
   const rawImg = typeof raw?.image === 'string' ? raw.image.trim() : '';
   const image = rawImg && !rawImg.includes('default-dish.webp') ? rawImg : BRAND_FALLBACK_IMAGE;
@@ -72,7 +68,7 @@ export function cleanApiFoodItem(raw: any, fallbackIndex = 0): ApiFoodItem {
     price,
     fullPrice,
     halfPrice,
-    compareAtPrice,
+    isMrp,
     image,
     isVeg: raw?.isVeg !== false,
     isSignature: Boolean(raw?.isSignature),
@@ -150,7 +146,7 @@ export function toViewDish(apiDish: ApiFoodItem, categories: ApiCategory[] = [])
     price: apiDish.price,
     fullPrice: apiDish.fullPrice,
     halfPrice: apiDish.halfPrice,
-    compareAtPrice: apiDish.compareAtPrice,
+    isMrp: Boolean(apiDish.isMrp),
     isVeg: true,
     description: apiDish.description || `Freshly prepared ${apiDish.name} at Hestiia.`,
     sourceDescription: null,

@@ -409,17 +409,23 @@ export default function MenuPreview() {
                 <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.5)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {activeOption.label}
                 </span>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
-                  {dish.compareAtPrice && dish.compareAtPrice > activePrice && (
+                  {dish.isMrp && (
                     <span
                       style={{
-                        fontSize: '12px',
-                        color: 'rgba(246, 239, 228, 0.45)',
-                        textDecoration: 'line-through',
+                        fontSize: '10px',
+                        fontWeight: 600,
+                        letterSpacing: '0.04em',
+                        textTransform: 'uppercase',
+                        color: 'var(--color-brass-light)',
+                        backgroundColor: 'rgba(200, 169, 126, 0.14)',
+                        border: '1px solid rgba(200, 169, 126, 0.35)',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
                       }}
                     >
-                      ₹{dish.compareAtPrice}
+                      MRP · Incl. of all taxes
                     </span>
                   )}
                 </div>
@@ -469,6 +475,7 @@ export default function MenuPreview() {
                           price: activePrice,
                           image: imageSrcSmall,
                           isVeg: true,
+                          isMrp: dish.isMrp,
                           portion: activePortion,
                         },
                         1
@@ -501,6 +508,7 @@ export default function MenuPreview() {
                         price: activePrice,
                         image: imageSrcSmall,
                         isVeg: true,
+                        isMrp: dish.isMrp,
                         portion: activePortion,
                       },
                       1
