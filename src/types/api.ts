@@ -13,7 +13,7 @@ export interface ApiFoodItem {
   price: number;
   fullPrice?: number;
   halfPrice?: number;
-  compareAtPrice?: number;
+  isMrp?: boolean;
   image: string;
   isVeg: boolean;
   isSignature?: boolean;

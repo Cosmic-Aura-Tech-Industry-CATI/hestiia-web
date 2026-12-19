@@ -143,6 +143,7 @@ export default function DishDetail() {
         price: activePrice,
         image: imageSrcSmall,
         isVeg: true,
+        isMrp: dish.isMrp,
         portion: activePortion,
       },
       selectedQty
@@ -210,16 +211,19 @@ export default function DishDetail() {
                 ₹{activePrice}
               </span>
 
-              {dish.compareAtPrice && dish.compareAtPrice > activePrice && (
+              {dish.isMrp && (
                 <span
                   style={{
-                    fontSize: '16px',
-                    fontFamily: 'var(--font-sans)',
-                    color: 'rgba(246, 239, 228, 0.45)',
-                    textDecoration: 'line-through',
+                    fontSize: '12px',
+                    color: 'var(--color-brass-light)',
+                    backgroundColor: 'rgba(200, 169, 126, 0.14)',
+                    padding: '4px 10px',
+                    borderRadius: '4px',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
+                    fontWeight: 600,
                   }}
                 >
-                  ₹{dish.compareAtPrice}
+                  MRP · Incl. of all taxes
                 </span>
               )}
 

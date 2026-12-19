@@ -14,6 +14,7 @@ export interface CartItem {
   quantity: number;
   image?: string;
   isVeg: boolean;
+  isMrp?: boolean;
   portion?: 'base' | 'full' | 'half';
   notes?: string;
 }
@@ -36,6 +37,7 @@ export interface CartContextType {
           price: number;
           image?: string;
           isVeg?: boolean;
+          isMrp?: boolean;
           portion?: 'base' | 'full' | 'half';
         },
     quantity?: number,
@@ -113,6 +115,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           quantity: si.quantity,
           image: si.image || localMatch?.image,
           isVeg: localMatch ? localMatch.isVeg : true,
+          isMrp: localMatch?.isMrp,
           portion: localMatch?.portion,
           notes: si.notes ?? localMatch?.notes,
         };
@@ -222,6 +225,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             price: number;
             image?: string;
             isVeg?: boolean;
+            isMrp?: boolean;
             portion?: 'base' | 'full' | 'half';
           },
       quantity = 1,
@@ -263,6 +267,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           quantity,
           image: dishImage,
           isVeg: (dish as any).isVeg !== false,
+          isMrp: Boolean((dish as any).isMrp),
           portion: dishPortion,
           notes,
         };
@@ -414,11 +419,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isFreeDeliveryCoupon = appliedOffer?.discountType === 'free_shipping';
 
+  const taxableSubtotal = useMemo(() => {
+    return items.reduce((acc, item) => (item.isMrp ? acc : acc + item.price * item.quantity), 0);
+  }, [items]);
+
   const taxableAmount = Math.max(0, subtotal - (isFreeDeliveryCoupon ? 0 : discountAmount));
+  const taxableForGst = Math.max(0, taxableSubtotal - (isFreeDeliveryCoupon ? 0 : discountAmount));
 
   const taxAmount = useMemo(() => {
-    return Math.round((taxableAmount * TAX_PERCENT) / 100);
-  }, [taxableAmount]);
+    return Math.round((taxableForGst * TAX_PERCENT) / 100);
+  }, [taxableForGst]);
 
   // Delivery charge applies STRICTLY to Home Delivery; Takeaway Pickup is always FREE (₹0)
   const deliveryCharge = useMemo(() => {
