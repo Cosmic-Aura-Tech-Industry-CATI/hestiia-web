@@ -170,7 +170,6 @@ function DesktopPanels() {
                       href="/menu"
                       className="cuisine-panel__explore"
                       aria-label={`Explore ${item.title} menu`}
-                      tabIndex={isExpanded ? 0 : -1}
                     >
                       <span>Explore</span>
                       <ArrowRight size={14} aria-hidden="true" />

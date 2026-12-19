@@ -11,26 +11,34 @@ export default function AutoHideActionBar({ children }: AutoHideActionBarProps) 
   const lastScrollYRef = useRef(0)
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId: number | null = null
+    const updateVisibility = () => {
+      rafId = null
       const currentScrollY = window.scrollY
       const delta = currentScrollY - lastScrollYRef.current
 
-      // If near top, always show
       if (currentScrollY <= 80) {
-        setIsHidden(false)
+        setIsHidden((prev) => (prev ? false : prev))
       } else if (delta > 12) {
-        // Scrolling down -> hide
-        setIsHidden(true)
+        setIsHidden((prev) => (prev ? prev : true))
       } else if (delta < -8) {
-        // Scrolling up -> show
-        setIsHidden(false)
+        setIsHidden((prev) => (prev ? false : prev))
       }
 
       lastScrollYRef.current = currentScrollY
     }
 
+    const handleScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateVisibility)
+      }
+    }
+
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   return (

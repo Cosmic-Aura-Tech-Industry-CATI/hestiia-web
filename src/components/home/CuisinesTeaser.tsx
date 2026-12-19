@@ -126,6 +126,8 @@ export default function CuisinesTeaser() {
                     alt={`${item.title} dish at Hestiia Pure Vegetarian Restaurant Kanpur`}
                     loading="lazy"
                     decoding="async"
+                    width={640}
+                    height={480}
                     className="cuisines-teaser-card__img"
                   />
                   {/* Subtle glare overlay */}

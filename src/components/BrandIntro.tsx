@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import interiorImg from '../assets/images/restaurant_interior.jpg'
+import interiorImg from '../assets/images/restaurant_interior.webp'
 import ScrollReveal from './reactbits/ScrollReveal'
 
 gsap.registerPlugin(ScrollTrigger)

@@ -41,8 +41,8 @@ export default function ClosureNoticeBanner() {
           ? '1px solid rgba(248, 113, 113, 0.6)'
           : '1px solid rgba(251, 191, 36, 0.5)',
         boxShadow: '0 18px 44px rgba(0, 0, 0, 0.55)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'flex-start',
         gap: '12px',
