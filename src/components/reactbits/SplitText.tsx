@@ -8,6 +8,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 interface SplitTextProps {
   children: string
+  id?: string
   className?: string
   delay?: number
   stagger?: number
@@ -18,6 +19,7 @@ interface SplitTextProps {
 
 export default function SplitText({
   children,
+  id,
   className = '',
   delay = 0.1,
   stagger = 0.08,
@@ -68,6 +70,7 @@ export default function SplitText({
   return (
     <Component
       ref={containerRef as any}
+      id={id}
       className={`split-text ${className}`}
       style={{
         display: 'block',
@@ -75,25 +78,26 @@ export default function SplitText({
       }}
     >
       {words.map((word, idx) => (
-        <span
-          key={idx}
-          className="split-word-wrapper"
-          style={{
-            display: 'inline-block',
-            overflow: 'hidden',
-            verticalAlign: 'top',
-            marginRight: '0.28em',
-          }}
-        >
+        <span key={idx}>
           <span
-            className="split-word-inner"
+            className="split-word-wrapper"
             style={{
               display: 'inline-block',
-              willChange: 'transform, opacity',
+              overflow: 'hidden',
+              verticalAlign: 'top',
             }}
           >
-            {word}
+            <span
+              className="split-word-inner"
+              style={{
+                display: 'inline-block',
+                willChange: 'transform, opacity',
+              }}
+            >
+              {word}
+            </span>
           </span>
+          {idx < words.length - 1 ? ' ' : ''}
         </span>
       ))}
     </Component>

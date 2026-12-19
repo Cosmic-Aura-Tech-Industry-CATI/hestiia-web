@@ -1,37 +1,62 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronUp } from 'lucide-react'
 import { smoothScroller } from '../../lib/lenis'
 
+const RADIUS = 18
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
+  const progressCircleRef = useRef<SVGCircleElement>(null)
+  const maxScrollRef = useRef(0)
+  const visibleRef = useRef(false)
+  const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
-    const checkMobile = () => {
+    const updateMetrics = () => {
       setIsMobile(window.innerWidth < 1024)
+      maxScrollRef.current = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
+    updateMetrics()
+    window.addEventListener('resize', updateMetrics, { passive: true })
+    return () => window.removeEventListener('resize', updateMetrics)
   }, [])
 
   useEffect(() => {
-    const handleScroll = () => {
+    const updateScrollUI = () => {
+      rafRef.current = null
       const scrollY = window.scrollY
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
-      const progress = maxScroll > 0 ? Math.min(1, scrollY / maxScroll) : 0
+      const nextVisible = scrollY > 600
+      if (visibleRef.current !== nextVisible) {
+        visibleRef.current = nextVisible
+        setIsVisible(nextVisible)
+      }
 
-      setScrollProgress(progress)
-      setIsVisible(scrollY > 600)
+      const maxScroll = maxScrollRef.current || Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      if (progressCircleRef.current && maxScroll > 0) {
+        const progress = Math.min(1, Math.max(0, scrollY / maxScroll))
+        progressCircleRef.current.style.strokeDashoffset = String(CIRCUMFERENCE - progress * CIRCUMFERENCE)
+      }
+    }
+
+    const handleScroll = () => {
+      if (rafRef.current === null) {
+        rafRef.current = window.requestAnimationFrame(updateScrollUI)
+      }
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll()
-    return () => window.removeEventListener('scroll', handleScroll)
+    updateScrollUI()
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+      }
+    }
   }, [])
 
   const scrollToTop = () => {
@@ -41,10 +66,6 @@ export default function BackToTop() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
-
-  const radius = 18
-  const circumference = 2 * Math.PI * radius
-  const strokeDashoffset = circumference - scrollProgress * circumference
 
   return (
     <AnimatePresence>
@@ -67,10 +88,9 @@ export default function BackToTop() {
             width: '44px',
             height: '44px',
             borderRadius: '50%',
-            backgroundColor: 'rgba(31, 26, 22, 0.88)',
-            backdropFilter: 'blur(8px)',
+            backgroundColor: 'rgba(31, 26, 22, 0.96)',
             border: '1px solid rgba(184, 154, 100, 0.35)',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.65)',
+            boxShadow: '0 6px 18px rgba(0, 0, 0, 0.5)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -94,22 +114,22 @@ export default function BackToTop() {
             <circle
               cx="22"
               cy="22"
-              r={radius}
+              r={RADIUS}
               fill="none"
               stroke="rgba(184, 154, 100, 0.15)"
               strokeWidth="2.5"
             />
             <circle
+              ref={progressCircleRef}
               cx="22"
               cy="22"
-              r={radius}
+              r={RADIUS}
               fill="none"
               stroke="var(--color-brass, #B89A64)"
               strokeWidth="2.5"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={CIRCUMFERENCE}
               strokeLinecap="round"
-              style={{ transition: 'stroke-dashoffset 0.1s linear' }}
             />
           </svg>
 

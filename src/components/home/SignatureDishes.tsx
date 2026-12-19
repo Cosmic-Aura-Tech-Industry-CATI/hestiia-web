@@ -140,13 +140,7 @@ export default function SignatureDishes() {
       )
     })
 
-    // Refresh ScrollTrigger after initial mount and font/image loading
-    const timer = setTimeout(() => {
-      ScrollTrigger.refresh()
-    }, 200)
-
     return () => {
-      clearTimeout(timer)
       mm.revert()
     }
   }, [])
@@ -271,6 +265,8 @@ export default function SignatureDishes() {
                           alt={imgAlt}
                           loading="lazy"
                           decoding="async"
+                          width={640}
+                          height={480}
                           className="dish-card__img signature-card__img-parallax"
                         />
                       )}

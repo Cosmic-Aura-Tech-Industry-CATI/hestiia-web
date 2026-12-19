@@ -18,11 +18,11 @@ import PageClosingCta from '../components/PageClosingCta'
 import BrandIntro from '../components/BrandIntro'
 import { RESTAURANT } from '../content/restaurant'
 
-import diningExpImg from '../assets/images/dining_experience.jpg'
-import interiorImg from '../assets/images/restaurant_interior.jpg'
-import thaliImg from '../assets/images/hero_thali.jpg'
-import paneerImg from '../assets/images/paneer_butter_masala.jpg'
-import dalImg from '../assets/images/dal_makhani.jpg'
+import diningExpImg from '../assets/images/dining_experience.webp'
+import interiorImg from '../assets/images/restaurant_interior.webp'
+import thaliImg from '../assets/images/hero_thali.webp'
+import paneerImg from '../assets/images/paneer_butter_masala.webp'
+import dalImg from '../assets/images/dal_makhani.webp'
 
 export default function About() {
   return (

@@ -21,15 +21,26 @@ export default function Navbar() {
   const drawerRef = useRef<HTMLDivElement>(null)
   const firstFocusableRef = useRef<HTMLButtonElement>(null)
 
-  // Scroll detection for navbar background/blur
+  // Scroll detection for navbar background/blur (rAF throttled & guarded)
   useEffect(() => {
+    let rafId: number | null = null
+    const updateScrolled = () => {
+      rafId = null
+      const next = window.scrollY > 40
+      setScrolled((prev) => (prev === next ? prev : next))
+    }
     const handleScroll = () => {
-      setScrolled(window.scrollY > 40)
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrolled)
+      }
     }
 
-    handleScroll()
+    updateScrolled()
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   // Close mobile drawer on route change
@@ -93,9 +104,9 @@ export default function Navbar() {
           right: 0,
           zIndex: 100,
           transition: 'background-color 0.4s ease, border-color 0.4s ease, backdrop-filter 0.4s ease',
-          backgroundColor: scrolled ? 'rgba(13, 20, 17, 0.94)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(16px)' : 'none',
-          WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'none',
+          backgroundColor: scrolled ? 'rgba(13, 20, 17, 0.96)' : 'transparent',
+          backdropFilter: scrolled ? 'blur(8px)' : 'none',
+          WebkitBackdropFilter: scrolled ? 'blur(8px)' : 'none',
           borderBottom: scrolled ? '1px solid rgba(200, 169, 126, 0.18)' : '1px solid transparent',
         }}
       >
@@ -123,6 +134,8 @@ export default function Navbar() {
             <img
               src="/brand/logo.webp"
               alt="Hestiia Restaurant"
+              width={144}
+              height={48}
               style={{
                 height: '48px',
                 width: 'auto',
@@ -430,6 +443,8 @@ export default function Navbar() {
                     <img
                       src="/brand/logo.webp"
                       alt="Hestiia Restaurant"
+                      width={114}
+                      height={38}
                       style={{
                         height: '38px',
                         width: 'auto',

@@ -3,10 +3,10 @@ import HomeView from '../views/Home'
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Best Pure Veg Restaurant in Shyam Nagar, Kanpur | Hestiia Restaurant',
+    absolute: 'Best Pure Vegetarian Dining in Shyam Nagar, Kanpur | Hestiia',
   },
   description:
-    'Looking for the best restaurant in Shyam Nagar, Kanpur? Hestiia Restaurant offers 100% pure vegetarian North Indian curries, Indo-Chinese, tandoori breads, family dining, birthday celebrations & fast food delivery.',
+    'Hestiia Restaurant in Shyam Nagar, Kanpur offers 100% pure vegetarian family dining, North Indian curries, Indo-Chinese, tandoori breads & fast delivery.',
   keywords: [
     'Best restaurant in Shyam Nagar Kanpur',
     'Restaurants in Shyam Nagar Kanpur',

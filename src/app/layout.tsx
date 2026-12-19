@@ -205,6 +205,9 @@ const structuredDataGraph = {
       url: BASE_URL,
       name: 'Hestiia Restaurant Kanpur',
       description: 'Official website of Hestiia Restaurant — 100% Pure Vegetarian Dining in Shyam Nagar, Kanpur.',
+      author: {
+        '@id': `${BASE_URL}/#restaurant`,
+      },
       publisher: {
         '@id': `${BASE_URL}/#restaurant`,
       },
@@ -217,6 +220,48 @@ const structuredDataGraph = {
         'query-input': 'required name=search_term_string',
       },
     },
+    {
+      '@type': 'WebPage',
+      '@id': `${BASE_URL}/#webpage`,
+      url: BASE_URL,
+      name: 'Best Pure Vegetarian Dining in Shyam Nagar, Kanpur | Hestiia',
+      description:
+        'Hestiia Restaurant in Shyam Nagar, Kanpur offers 100% pure vegetarian family dining, North Indian curries, Indo-Chinese, tandoori breads & fast delivery.',
+      inLanguage: 'en-IN',
+      datePublished: '2024-01-01',
+      dateModified: '2026-12-19',
+      author: {
+        '@id': `${BASE_URL}/#restaurant`,
+      },
+      publisher: {
+        '@id': `${BASE_URL}/#restaurant`,
+      },
+      isPartOf: {
+        '@id': `${BASE_URL}/#website`,
+      },
+      about: {
+        '@id': `${BASE_URL}/#restaurant`,
+      },
+      breadcrumb: {
+        '@id': `${BASE_URL}/#breadcrumb`,
+      },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['h1', '.story-teaser__body', '#faq'],
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${BASE_URL}/#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: BASE_URL,
+        },
+      ],
+    },
   ],
 }
 
@@ -226,6 +271,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
       </head>
       <body>
         <script

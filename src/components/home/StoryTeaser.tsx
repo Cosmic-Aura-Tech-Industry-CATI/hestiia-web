@@ -74,6 +74,7 @@ export default function StoryTeaser() {
             {/* SplitText Line Reveal for Title */}
             <SplitText
               as="h2"
+              id="philosophy-heading"
               className="story-teaser__title"
               delay={0.1}
               stagger={0.06}

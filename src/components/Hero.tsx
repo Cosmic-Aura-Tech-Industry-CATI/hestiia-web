@@ -158,11 +158,13 @@ export default function Hero({ isReady = true }: HeroProps) {
       <div className="hero__media" aria-hidden="true">
         {/* Responsive Poster is LCP element (fetchpriority="high", eager) */}
         <picture className="hero__poster">
-          <source media="(max-width: 767px)" srcSet="/video/hero-mobile-poster.jpg" />
+          <source media="(max-width: 767px)" srcSet="/video/hero-mobile-poster.webp" />
           <img
-            src="/video/hero-desktop-poster.jpg"
+            src="/video/hero-desktop-poster.webp"
             alt=""
             aria-hidden="true"
+            width={1920}
+            height={1080}
             fetchPriority="high"
             loading="eager"
             className="hero__poster-img"
@@ -179,7 +181,7 @@ export default function Hero({ isReady = true }: HeroProps) {
             loop
             playsInline
             preload="metadata"
-            poster="/video/hero-mobile-poster.jpg"
+            poster="/video/hero-mobile-poster.webp"
             aria-hidden="true"
             disablePictureInPicture
             tabIndex={-1}
@@ -214,7 +216,7 @@ export default function Hero({ isReady = true }: HeroProps) {
 
           {/* H1 Title */}
           <h1 ref={titleRef} className="hero__title">
-            Hestiia <span className="sr-only">— Best Pure Veg Family Restaurant in Shyam Nagar, Kanpur</span>
+            Hestiia <span className="sr-only">— Pure Vegetarian Family Dining in Shyam Nagar, Kanpur</span>
           </h1>
 
           {/* Subtitle */}
