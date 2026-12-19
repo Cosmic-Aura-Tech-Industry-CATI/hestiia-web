@@ -25,7 +25,7 @@ import {
   type Dish,
   type MenuCategory,
 } from '../types/menu'
-import { menuService, toViewCategory, toViewDish } from '../services/menu.service'
+import { menuService, toViewCategory, toViewDish, getDishPriceOptions } from '../services/menu.service'
 
 export default function MenuPreview() {
   const { addToCart, updateQuantity, getItemQuantity, totalItemCount, subtotal, openCart, isCartOpen } = useCart()
@@ -36,6 +36,7 @@ export default function MenuPreview() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default')
+  const [selectedPortions, setSelectedPortions] = useState<Record<string, 'base' | 'full' | 'half'>>({})
 
   const shouldReduceMotion = useReducedMotion()
 
@@ -139,7 +140,19 @@ export default function MenuPreview() {
     const imageSrc = dish.image?.src || cat?.fallbackImage.src || '/brand/logo.webp'
     const imageSrcSmall = dish.image?.srcSmall || cat?.fallbackImage.srcSmall || '/brand/logo.webp'
     const imageAlt = dish.image?.alt || `${dish.name} — pure vegetarian dining at Hestiia`
-    const quantity = getItemQuantity(dish.id)
+    const priceOptions = getDishPriceOptions(dish)
+    const activeOption = priceOptions.find((o) => o.key === selectedPortions[dish.id]) || priceOptions[0]
+    const activePortion = activeOption.key
+    const activePrice = activeOption.price
+    const hasMultiplePrices = priceOptions.length > 1
+    const cartKey = activePortion === 'base' ? dish.id : `${dish.id}::${activePortion}`
+    const cartLabel =
+      activePortion === 'half'
+        ? `${dish.name} (Half Plate)`
+        : activePortion === 'full' && hasMultiplePrices
+        ? `${dish.name} (Full Plate)`
+        : dish.name
+    const quantity = getItemQuantity(cartKey)
 
     return (
       <motion.article
@@ -352,99 +365,170 @@ export default function MenuPreview() {
           </div>
 
           {/* Upgraded Add to Cart / Stepper Bar */}
-          <div
-            style={{
-              marginTop: '16px',
-              paddingTop: '12px',
-              borderTop: '1px solid rgba(184, 154, 100, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-            }}
-          >
-            <div>
-              <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.5)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Price</span>
-              <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{dish.price}</span>
-            </div>
+          <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(184, 154, 100, 0.15)' }}>
+            {hasMultiplePrices && (
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                {priceOptions.map((opt) => {
+                  const isActive = activePortion === opt.key
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setSelectedPortions((prev) => ({ ...prev, [dish.id]: opt.key }))}
+                      style={{
+                        flex: 1,
+                        minWidth: '72px',
+                        padding: '5px 8px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: isActive
+                          ? '1px solid var(--color-brass)'
+                          : '1px solid rgba(184, 154, 100, 0.25)',
+                        backgroundColor: isActive ? 'rgba(200, 169, 126, 0.2)' : 'rgba(14, 22, 18, 0.7)',
+                        color: isActive ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.72)',
+                      }}
+                    >
+                      {opt.shortLabel} · ₹{opt.price}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
 
-            {quantity > 0 ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  backgroundColor: 'rgba(24, 19, 16, 0.95)',
-                  borderRadius: '8px',
-                  border: '1.5px solid var(--color-brass)',
-                  padding: '4px 10px',
-                  boxShadow: '0 2px 8px rgba(184, 154, 100, 0.25)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => updateQuantity(dish.id, quantity - 1)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-brass)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '3px',
-                  }}
-                  title="Decrease quantity"
-                  aria-label="Decrease quantity"
-                >
-                  <Minus size={14} />
-                </button>
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#F6EFE4', minWidth: '18px', textAlign: 'center' }}>
-                  {quantity}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+              }}
+            >
+              <div>
+                <span style={{ fontSize: '11px', color: 'rgba(246, 239, 228, 0.5)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {activeOption.label}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => addToCart({ id: dish.id, name: dish.name, price: dish.price, image: imageSrcSmall, isVeg: true }, 1)}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                  <span style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-brass)' }}>₹{activePrice}</span>
+                  {dish.compareAtPrice && dish.compareAtPrice > activePrice && (
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        color: 'rgba(246, 239, 228, 0.45)',
+                        textDecoration: 'line-through',
+                      }}
+                    >
+                      ₹{dish.compareAtPrice}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {quantity > 0 ? (
+                <div
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-brass)',
-                    cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '3px',
+                    gap: '10px',
+                    backgroundColor: 'rgba(24, 19, 16, 0.95)',
+                    borderRadius: '8px',
+                    border: '1.5px solid var(--color-brass)',
+                    padding: '4px 10px',
+                    boxShadow: '0 2px 8px rgba(184, 154, 100, 0.25)',
                   }}
-                  title="Increase quantity"
-                  aria-label="Increase quantity"
+                >
+                  <button
+                    type="button"
+                    onClick={() => updateQuantity(cartKey, quantity - 1)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--color-brass)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '3px',
+                    }}
+                    title="Decrease quantity"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span style={{ fontSize: '13px', fontWeight: 800, color: '#F6EFE4', minWidth: '18px', textAlign: 'center' }}>
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addToCart(
+                        {
+                          id: cartKey,
+                          serverDishId: dish.id,
+                          name: cartLabel,
+                          price: activePrice,
+                          image: imageSrcSmall,
+                          isVeg: true,
+                          portion: activePortion,
+                        },
+                        1
+                      )
+                    }
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--color-brass)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '3px',
+                    }}
+                    title="Increase quantity"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    addToCart(
+                      {
+                        id: cartKey,
+                        serverDishId: dish.id,
+                        name: cartLabel,
+                        price: activePrice,
+                        image: imageSrcSmall,
+                        isVeg: true,
+                        portion: activePortion,
+                      },
+                      1
+                    )
+                  }
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
+                    border: 'none',
+                    color: '#16110E',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    letterSpacing: '0.05em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                    boxShadow: '0 3px 12px rgba(184, 154, 100, 0.25)',
+                    transition: 'transform 0.15s ease',
+                  }}
                 >
                   <Plus size={14} />
+                  <span>Add</span>
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => addToCart({ id: dish.id, name: dish.name, price: dish.price, image: imageSrcSmall, isVeg: true }, 1)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  background: 'linear-gradient(135deg, var(--color-brass), var(--color-brass-light))',
-                  border: 'none',
-                  color: '#16110E',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  letterSpacing: '0.05em',
-                  textTransform: 'uppercase',
-                  cursor: 'pointer',
-                  boxShadow: '0 3px 12px rgba(184, 154, 100, 0.25)',
-                  transition: 'transform 0.15s ease',
-                }}
-              >
-                <Plus size={14} />
-                <span>Add</span>
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </motion.article>

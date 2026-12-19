@@ -7,6 +7,7 @@ import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { partyService } from '../services/party.service'
 import { uploadService } from '../services/upload.service'
+import { useRestaurant } from '../context/RestaurantContext'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
 import ThemedSelect from '../components/ui/ThemedSelect'
 import GuestStepper from '../components/ui/GuestStepper'
@@ -50,6 +51,14 @@ const getInitialPartyForm = (): PartyFormState => ({
 })
 
 export default function Party() {
+  const {
+    isClosedToday,
+    scheduledClosureDate,
+    scheduledClosureReason,
+    closureBannerMessage,
+    isDateClosed,
+  } = useRestaurant()
+
   const [formData, setFormData] = useState<PartyFormState>(getInitialPartyForm)
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
@@ -161,11 +170,24 @@ export default function Party() {
     setSubmittedMeta(null)
   }
 
+  const selectedDateClosed = isDateClosed(formData.preferredDate)
+  const isPartyBlocked = selectedDateClosed
+  const partyBlockReason = selectedDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please pick another date.`
+    : ''
+
   const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
     setStartError(undefined)
     setEndError(undefined)
+
+    if (isPartyBlocked) {
+      setErrorMsg(partyBlockReason)
+      return
+    }
 
     if (!formData.customerName.trim() || !formData.phone.trim()) {
       setErrorMsg('Please enter your full name and contact number.')
@@ -629,6 +651,26 @@ export default function Party() {
               </div>
             ) : (
               <form onSubmit={handleInquirySubmit} style={{ marginBottom: '32px' }}>
+                {isPartyBlocked && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.45)',
+                      padding: '12px 14px',
+                      borderRadius: '8px',
+                      color: '#FCA5A5',
+                      fontSize: '13px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                    <span>{partyBlockReason}</span>
+                  </div>
+                )}
+
                 {errorMsg && (
                   <div
                     style={{
@@ -836,7 +878,7 @@ export default function Party() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isPartyBlocked}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -848,8 +890,8 @@ export default function Party() {
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
-                    cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                    opacity: isSubmitting ? 0.6 : 1,
+                    cursor: isSubmitting || isPartyBlocked ? 'not-allowed' : 'pointer',
+                    opacity: isSubmitting || isPartyBlocked ? 0.55 : 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -857,7 +899,13 @@ export default function Party() {
                   }}
                 >
                   <Send size={15} />
-                  <span>{isSubmitting ? 'Submitting Inquiry...' : 'Submit Party & Banquet Inquiry'}</span>
+                  <span>
+                    {selectedDateClosed
+                      ? 'Selected Date Closed'
+                      : isSubmitting
+                      ? 'Submitting Inquiry...'
+                      : 'Submit Party & Banquet Inquiry'}
+                  </span>
                 </button>
               </form>
             )}

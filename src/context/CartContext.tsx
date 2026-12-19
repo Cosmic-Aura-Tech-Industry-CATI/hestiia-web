@@ -14,6 +14,7 @@ export interface CartItem {
   quantity: number;
   image?: string;
   isVeg: boolean;
+  portion?: 'base' | 'full' | 'half';
   notes?: string;
 }
 
@@ -26,7 +27,17 @@ export interface CartContextType {
   fulfillmentType: CartFulfillmentType;
   setFulfillmentType: (type: CartFulfillmentType) => void;
   addToCart: (
-    dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean },
+    dish:
+      | ApiFoodItem
+      | {
+          id: string;
+          serverDishId?: string;
+          name: string;
+          price: number;
+          image?: string;
+          isVeg?: boolean;
+          portion?: 'base' | 'full' | 'half';
+        },
     quantity?: number,
     notes?: string
   ) => void;
@@ -88,7 +99,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems((prevLocal) =>
       serverCart.items.map((si) => {
         const localMatch = prevLocal.find(
-          (li) => li.dishId === si.dishId || li.serverDishId === si.dishId || li.name.toLowerCase() === si.name.toLowerCase()
+          (li) =>
+            li.name.toLowerCase() === si.name.toLowerCase() ||
+            (li.dishId === si.dishId && !li.portion) ||
+            (li.serverDishId === si.dishId && !li.portion)
         );
         return {
           id: localMatch?.id || `srv-${si.dishId}`,
@@ -99,6 +113,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           quantity: si.quantity,
           image: si.image || localMatch?.image,
           isVeg: localMatch ? localMatch.isVeg : true,
+          portion: localMatch?.portion,
           notes: si.notes ?? localMatch?.notes,
         };
       })
@@ -198,17 +213,33 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 3. Optimistic Add to Cart + Live Server Validation
   const addToCart = useCallback(
     (
-      dish: ApiFoodItem | { id: string; name: string; price: number; image?: string; isVeg?: boolean },
+      dish:
+        | ApiFoodItem
+        | {
+            id: string;
+            serverDishId?: string;
+            name: string;
+            price: number;
+            image?: string;
+            isVeg?: boolean;
+            portion?: 'base' | 'full' | 'half';
+          },
       quantity = 1,
       notes?: string
     ) => {
       setCartError(null);
-      let resolvedServerDishId: string | undefined;
+      const dishPortion = (dish as any).portion as 'full' | 'half' | undefined;
+      const baseServerId = (dish as any).serverDishId || dish.id.split('::')[0];
+      let resolvedServerDishId: string | undefined = baseServerId;
 
       setItems((prev) => {
-        const existingIndex = prev.findIndex((item) => item.dishId === dish.id || item.name.toLowerCase() === dish.name.toLowerCase());
+        const existingIndex = prev.findIndex(
+          (item) =>
+            item.dishId === dish.id ||
+            (item.name.toLowerCase() === dish.name.toLowerCase() && item.portion === dishPortion)
+        );
         if (existingIndex > -1) {
-          resolvedServerDishId = prev[existingIndex].serverDishId;
+          resolvedServerDishId = prev[existingIndex].serverDishId || baseServerId;
           const updated = [...prev];
           updated[existingIndex] = {
             ...updated[existingIndex],
@@ -226,11 +257,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const newItem: CartItem = {
           id: `item-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           dishId: dish.id,
+          serverDishId: baseServerId,
           name: dish.name,
           price: dish.price,
           quantity,
           image: dishImage,
           isVeg: (dish as any).isVeg !== false,
+          portion: dishPortion,
           notes,
         };
         return [...prev, newItem];
@@ -238,7 +271,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Background sync with backend /api/cart/items (serialized via queue)
       setIsSyncing(true);
-      enqueueCartSync(() => cartService.addItem(resolvedServerDishId || dish.id, quantity, notes))
+      enqueueCartSync(() => cartService.addItem(resolvedServerDishId || baseServerId, quantity, notes))
         .then((res) => {
           if (res.success && res.cart) {
             syncFromServerCart(res.cart);

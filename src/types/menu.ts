@@ -52,6 +52,9 @@ export interface Dish {
   suggestedName: string | null
   categoryId: string
   price: number
+  fullPrice?: number
+  halfPrice?: number
+  compareAtPrice?: number
   isVeg: true
   description: string
   sourceDescription: string | null

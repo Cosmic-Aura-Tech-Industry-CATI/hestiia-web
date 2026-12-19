@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -23,13 +23,35 @@ export const CartDrawer: React.FC = () => {
     grandTotal,
     totalItemCount,
   } = useCart();
-  const { isStoreOpen } = useRestaurant();
+  const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCart();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCartOpen, closeCart]);
 
   return (
     <AnimatePresence>
       {isCartOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your dining cart"
+          style={{ position: 'fixed', inset: 0, zIndex: 9999 }}
+        >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -138,7 +160,10 @@ export const CartDrawer: React.FC = () => {
                   textAlign: 'center',
                 }}
               >
-                ⚠️ Online ordering is currently paused by the kitchen.
+                ⚠️{' '}
+                {isClosedToday
+                  ? closureBannerMessage || 'Today the restaurant is closed. Online orders are disabled.'
+                  : 'Online ordering is currently paused by the kitchen.'}
               </div>
             )}
 

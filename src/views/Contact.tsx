@@ -41,7 +41,7 @@ import './party-form.css'
 import { bookingsService } from '../services/bookings.service'
 import { partyService } from '../services/party.service'
 import { contactService } from '../services/contact.service'
-import { tablesService } from '../services/tables.service'
+import { useRestaurant } from '../context/RestaurantContext'
 import type {
   CreateBookingDto,
   BookingConfirmationDetails,
@@ -50,11 +50,19 @@ import type {
   CreateContactInquiryDto,
   ContactInquiryResponse,
   ContactSubject,
-  PublicTableZoneSummary,
 } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
 
 export default function Contact() {
+  const {
+    isClosedToday,
+    isTableReservationOpen,
+    scheduledClosureDate,
+    scheduledClosureReason,
+    closureBannerMessage,
+    isDateClosed,
+  } = useRestaurant()
+
   const searchParams = useSearchParams()
   const typeParam = searchParams.get('type')
   const initialMode: 'table' | 'party' | 'message' =
@@ -70,15 +78,6 @@ export default function Contact() {
   }, [searchParams])
 
   // 1. Table Reservation State
-  const [tableZones, setTableZones] = useState<PublicTableZoneSummary[]>([])
-
-  useEffect(() => {
-    tablesService
-      .getZones()
-      .then((res) => setTableZones(res.zones || []))
-      .catch(() => {})
-  }, [])
-
   const [formData, setFormData] = useState<CreateBookingDto>(() => ({
     customerName: '',
     phone: '',
@@ -148,9 +147,19 @@ export default function Contact() {
   const [submittedContactInquiry, setSubmittedContactInquiry] = useState<ContactInquiryResponse | null>(null)
   const [contactErrorMsg, setContactErrorMsg] = useState<string | null>(null)
 
+  const isContactBlocked = isClosedToday
+  const contactBlockReason = isClosedToday
+    ? closureBannerMessage || 'Today the restaurant is closed. Forms cannot be submitted today.'
+    : ''
+
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setContactErrorMsg(null)
+
+    if (isContactBlocked) {
+      setContactErrorMsg(contactBlockReason)
+      return
+    }
 
     if (!contactFormData.name.trim() || !contactFormData.email.trim() || !contactFormData.message.trim()) {
       setContactErrorMsg('Please enter your name, email address, and message.')
@@ -172,9 +181,24 @@ export default function Contact() {
     }
   }
 
+  const isBookingDateClosed = isDateClosed(formData.date)
+  const isBookingBlocked = !isTableReservationOpen || isBookingDateClosed
+  const bookingBlockReason = isBookingDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please pick another date.`
+    : !isTableReservationOpen
+    ? 'Table reservations are currently paused. Please call our front desk directly.'
+    : ''
+
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+
+    if (isBookingBlocked) {
+      setErrorMsg(bookingBlockReason)
+      return
+    }
 
     if (!formData.customerName.trim() || !formData.phone.trim()) {
       setErrorMsg('Please enter your full name and contact number.')
@@ -266,11 +290,24 @@ export default function Contact() {
     }
   }
 
+  const isPartyDateClosed = isDateClosed(partyFormData.preferredDate)
+  const isPartyBlocked = isPartyDateClosed
+  const partyBlockReason = isPartyDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please select another date.`
+    : ''
+
   const handlePartySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setPartyErrorMsg(null)
     setPartyStartError(undefined)
     setPartyEndError(undefined)
+
+    if (isPartyBlocked) {
+      setPartyErrorMsg(partyBlockReason)
+      return
+    }
 
     if (!partyFormData.customerName.trim() || !partyFormData.phone.trim()) {
       setPartyErrorMsg('Please enter your full name and contact number.')
@@ -413,7 +450,7 @@ export default function Contact() {
                   }}
                 >
                   <UtensilsCrossed size={15} />
-                  <span>Table (1–8)</span>
+                  <span>Table (1–15)</span>
                 </button>
 
                 <button
@@ -506,36 +543,6 @@ export default function Contact() {
                     <p style={{ fontSize: '14px', lineHeight: 1.6, color: 'rgba(246, 239, 228, 0.75)', margin: 0 }}>
                       Fill in your details below for prompt seating confirmation by our table host.
                     </p>
-
-                    {tableZones.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
-                        {tableZones.map((z) => (
-                          <button
-                            key={z.zone}
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                specialRequests: prev.specialRequests
-                                  ? prev.specialRequests
-                                  : `Preferred zone: ${z.zone}`,
-                              }))
-                            }
-                            style={{
-                              padding: '5px 11px',
-                              borderRadius: '999px',
-                              backgroundColor: 'rgba(184, 154, 100, 0.1)',
-                              border: '1px solid rgba(184, 154, 100, 0.28)',
-                              color: '#F6EFE4',
-                              fontSize: '11px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {z.zone} · <strong style={{ color: 'var(--color-brass)' }}>{z.availableTables}/{z.tableCount} avail</strong>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
               {submittedBooking ? (
@@ -615,6 +622,26 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handleBookingSubmit}>
+                  {isBookingBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '18px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{bookingBlockReason}</span>
+                    </div>
+                  )}
+
                   {errorMsg && (
                     <div
                       style={{
@@ -759,11 +786,15 @@ export default function Contact() {
                           boxSizing: 'border-box',
                         }}
                       >
-                        <option value="2 Guests">2 Guests (Couple Table)</option>
-                        <option value="4 Guests">4 Guests (Family Table)</option>
-                        <option value="6 Guests">6 Guests (Booth)</option>
-                        <option value="8+ Guests">8+ Guests (Large Table)</option>
-                        <option value="15+ Guests">15+ Guests (Private Area)</option>
+                        {Array.from({ length: 15 }, (_, idx) => {
+                          const count = idx + 1
+                          const label = count === 1 ? '1 Guest' : `${count} Guests`
+                          return (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          )
+                        })}
                       </select>
                     </div>
                   </div>
@@ -825,7 +856,7 @@ export default function Contact() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isBookingBlocked}
                     style={{
                       width: '100%',
                       padding: '14px',
@@ -837,13 +868,19 @@ export default function Contact() {
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
-                      cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isSubmitting ? 0.7 : 1,
+                      cursor: isSubmitting || isBookingBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isSubmitting || isBookingBlocked ? 0.55 : 1,
                       boxShadow: '0 4px 18px rgba(184, 154, 100, 0.28)',
                       transition: 'transform 0.2s ease',
                     }}
                   >
-                    {isSubmitting ? 'Sending Request to Host...' : 'Confirm Table Reservation Request'}
+                    {isBookingDateClosed
+                      ? 'Selected Date Closed'
+                      : !isTableReservationOpen
+                      ? 'Reservations Paused'
+                      : isSubmitting
+                      ? 'Sending Request to Host...'
+                      : 'Confirm Table Reservation Request'}
                   </button>
                 </form>
               )}
@@ -970,6 +1007,26 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handlePartySubmit}>
+                  {isPartyBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '18px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{partyBlockReason}</span>
+                    </div>
+                  )}
+
                   {partyErrorMsg && (
                     <div
                       style={{
@@ -991,52 +1048,34 @@ export default function Contact() {
                   )}
 
                   {/* Host Name & Contact Phone */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Host / Organizer Name <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                  <div className="party-form-grid-2">
+                    <div className="party-field">
+                      <label htmlFor="contact-party-name" className="party-label">
+                        Host / Organizer Name <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-name"
                         type="text"
                         required
                         placeholder="e.g. Priya Sharma"
                         value={partyFormData.customerName}
                         onChange={(e) => setPartyFormData({ ...partyFormData, customerName: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
-                        Contact Phone Number <span style={{ color: '#F59E0B', fontWeight: 700 }}>* (Required)</span>
+                    <div className="party-field">
+                      <label htmlFor="contact-party-phone" className="party-label">
+                        Contact Phone Number <span className="party-label-req">*</span>
                       </label>
                       <input
+                        id="contact-party-phone"
                         type="tel"
                         required
                         placeholder="Enter 10-digit mobile number"
                         value={partyFormData.phone}
                         onChange={(e) => setPartyFormData({ ...partyFormData, phone: e.target.value })}
-                        style={{
-                          width: '100%',
-                          padding: '11px 14px',
-                          borderRadius: '8px',
-                          backgroundColor: '#16110E',
-                          border: '1px solid rgba(184, 154, 100, 0.35)',
-                          color: '#F6EFE4',
-                          fontSize: '14px',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
+                        className="party-input"
                       />
                     </div>
                   </div>
@@ -1151,23 +1190,14 @@ export default function Contact() {
 
                   {/* Package / Budget Preference */}
                   <div style={{ marginBottom: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.8)', marginBottom: '6px', fontWeight: 500 }}>
+                    <label htmlFor="contact-party-budget" className="party-label">
                       Catering Package / Per-Plate Budget Range
                     </label>
                     <select
+                      id="contact-party-budget"
                       value={partyFormData.budgetRange}
                       onChange={(e) => setPartyFormData({ ...partyFormData, budgetRange: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '11px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: '#16110E',
-                        border: '1px solid rgba(184, 154, 100, 0.35)',
-                        color: '#F6EFE4',
-                        fontSize: '14px',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                      }}
+                      className="party-input"
                     >
                       <option value="₹450 – ₹650 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Classic Pure Veg Feast (₹450 – ₹650 / guest)</option>
                       <option value="₹650 – ₹850 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Royal Banquet Spread (₹650 – ₹850 / guest)</option>
@@ -1194,7 +1224,7 @@ export default function Contact() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isPartySubmitting}
+                    disabled={isPartySubmitting || isPartyBlocked}
                     style={{
                       width: '100%',
                       padding: '15px',
@@ -1206,8 +1236,8 @@ export default function Contact() {
                       fontWeight: 700,
                       textTransform: 'uppercase',
                       letterSpacing: '0.08em',
-                      cursor: isPartySubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isPartySubmitting ? 0.7 : 1,
+                      cursor: isPartySubmitting || isPartyBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isPartySubmitting || isPartyBlocked ? 0.55 : 1,
                       boxShadow: '0 4px 18px rgba(184, 154, 100, 0.28)',
                       transition: 'transform 0.2s ease',
                       display: 'flex',
@@ -1217,7 +1247,11 @@ export default function Contact() {
                     }}
                   >
                     <Send size={16} />
-                    {isPartySubmitting ? 'Sending Request to Banquet Team...' : 'Submit Celebration Inquiry'}
+                    {isPartyDateClosed
+                      ? 'Selected Date Closed'
+                      : isPartySubmitting
+                      ? 'Sending Request to Banquet Team...'
+                      : 'Submit Celebration Inquiry'}
                   </button>
                 </form>
               )}
@@ -1299,6 +1333,25 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handleContactSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {isContactBlocked && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#FCA5A5',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                      <span>{contactBlockReason}</span>
+                    </div>
+                  )}
+
                   {contactErrorMsg && (
                     <div
                       style={{
@@ -1450,7 +1503,7 @@ export default function Contact() {
 
                   <button
                     type="submit"
-                    disabled={isContactSubmitting}
+                    disabled={isContactSubmitting || isContactBlocked}
                     style={{
                       marginTop: '6px',
                       padding: '14px 24px',
@@ -1462,8 +1515,8 @@ export default function Contact() {
                       fontSize: '13px',
                       letterSpacing: '0.08em',
                       textTransform: 'uppercase',
-                      cursor: isContactSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: isContactSubmitting ? 0.7 : 1,
+                      cursor: isContactSubmitting || isContactBlocked ? 'not-allowed' : 'pointer',
+                      opacity: isContactSubmitting || isContactBlocked ? 0.55 : 1,
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1471,7 +1524,13 @@ export default function Contact() {
                     }}
                   >
                     <Send size={15} />
-                    <span>{isContactSubmitting ? 'Sending Message...' : 'Send Message'}</span>
+                    <span>
+                      {isContactBlocked
+                        ? 'Restaurant Closed Today'
+                        : isContactSubmitting
+                        ? 'Sending Message...'
+                        : 'Send Message'}
+                    </span>
                   </button>
                 </form>
               )}

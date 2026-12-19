@@ -7,9 +7,19 @@ import { InstagramIcon } from './icons/InstagramIcon'
 import { RESTAURANT } from '../content/restaurant'
 import { RESERVATION_PROVIDERS } from '../content/reservations'
 import { bookingsService } from '../services/bookings.service'
+import { useRestaurant } from '../context/RestaurantContext'
 import type { CreateBookingDto } from '../types/api'
 
 export default function ReservationSection() {
+  const {
+    isClosedToday,
+    isTableReservationOpen,
+    scheduledClosureDate,
+    scheduledClosureReason,
+    closureBannerMessage,
+    isDateClosed,
+  } = useRestaurant()
+
   const [formData, setFormData] = useState<CreateBookingDto>({
     customerName: '',
     phone: '',
@@ -25,9 +35,24 @@ export default function ReservationSection() {
   const [submittedBooking, setSubmittedBooking] = useState<any | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
+  const selectedDateClosed = isDateClosed(formData.date)
+  const isBookingBlocked = !isTableReservationOpen || selectedDateClosed
+  const bookingBlockReason = selectedDateClosed
+    ? `Restaurant is closed on ${scheduledClosureDate}${
+        scheduledClosureReason ? ` (${scheduledClosureReason})` : ''
+      }. Please choose another date.`
+    : !isTableReservationOpen
+    ? 'Table reservations are currently paused. Please call our desk directly.'
+    : ''
+
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+
+    if (isBookingBlocked) {
+      setErrorMsg(bookingBlockReason)
+      return
+    }
 
     if (!formData.customerName.trim() || !formData.phone.trim()) {
       setErrorMsg('Please enter your name and phone number for table coordination.')
@@ -136,6 +161,22 @@ export default function ReservationSection() {
                   marginBottom: '28px',
                 }}
               >
+                {isBookingBlocked && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      color: '#FCA5A5',
+                      fontSize: '12px',
+                      marginBottom: '12px',
+                    }}
+                  >
+                    {bookingBlockReason}
+                  </div>
+                )}
+
                 {errorMsg && (
                   <div style={{ color: '#F87171', fontSize: '12px', marginBottom: '12px' }}>
                     {errorMsg}
@@ -259,18 +300,22 @@ export default function ReservationSection() {
                         outline: 'none',
                       }}
                     >
-                      <option value="2 Guests">2 Guests (Table)</option>
-                      <option value="4 Guests">4 Guests (Family)</option>
-                      <option value="6 Guests">6 Guests (Group)</option>
-                      <option value="8+ Guests">8+ Guests (Celebration)</option>
-                      <option value="15+ Guests">15+ Guests (Private Area)</option>
+                      {Array.from({ length: 15 }, (_, idx) => {
+                        const count = idx + 1
+                        const label = count === 1 ? '1 Guest' : `${count} Guests`
+                        return (
+                          <option key={label} value={label}>
+                            {label}
+                          </option>
+                        )
+                      })}
                     </select>
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isBookingBlocked}
                   style={{
                     width: '100%',
                     padding: '12px',
@@ -282,11 +327,17 @@ export default function ReservationSection() {
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.06em',
-                    cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                    opacity: isSubmitting ? 0.6 : 1,
+                    cursor: isSubmitting || isBookingBlocked ? 'not-allowed' : 'pointer',
+                    opacity: isSubmitting || isBookingBlocked ? 0.55 : 1,
                   }}
                 >
-                  {isSubmitting ? 'Confirming with Host...' : 'Request Table Reservation'}
+                  {selectedDateClosed
+                    ? 'Selected Date Closed'
+                    : !isTableReservationOpen
+                    ? 'Reservations Paused'
+                    : isSubmitting
+                    ? 'Confirming with Host...'
+                    : 'Request Table Reservation'}
                 </button>
               </form>
             )}

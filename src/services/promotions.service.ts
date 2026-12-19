@@ -2,7 +2,7 @@ import { ApiClient } from './apiClient';
 import type { Promotion, PromotionsApiResponse } from '../types/api';
 import { OFFERS_CONFIG } from '../content/offers';
 
-export const DEFAULT_PROMOTION_IMAGE = '/images/dishes/handi-paneer.jpg';
+export const DEFAULT_PROMOTION_IMAGE = '/gallery/north-indian-curry-feast.webp';
 
 /**
  * Cleaner & Normalizer for a single promotion record from backend or fallback.

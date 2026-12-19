@@ -10,7 +10,6 @@ export default function Menu() {
       <PageHero
         title="Complete Pure Vegetarian"
         accentWord="Menu"
-        intro="193 authentic culinary selections arranged across 21 disciplines, prepared daily with pure vegetarian ingredients."
         currentPage="Menu"
       />
 

@@ -10,7 +10,7 @@ import { Sparkles, ArrowLeft, ShieldCheck, Plus, Minus, ShoppingBag, Check, Star
 import { useCart } from '../context/CartContext'
 import WishlistButton from '../components/ui/WishlistButton'
 import { reviewsService } from '../services/reviews.service'
-import { menuService } from '../services/menu.service'
+import { menuService, getDishPriceOptions } from '../services/menu.service'
 import type { ReviewItem } from '../types/api'
 
 export default function DishDetail() {
@@ -19,12 +19,19 @@ export default function DishDetail() {
 
   const { addToCart, getItemQuantity, openCart } = useCart()
   const [selectedQty, setSelectedQty] = useState<number>(1)
+  const [selectedPortion, setSelectedPortion] = useState<'base' | 'full' | 'half' | undefined>(undefined)
   const [justAdded, setJustAdded] = useState<boolean>(false)
   const [dishReviews, setDishReviews] = useState<ReviewItem[]>([])
 
   const [dish, setDish] = useState<Dish | null>(null)
   const [category, setCategory] = useState<MenuCategory | null>(null)
   const [isLoadingDish, setIsLoadingDish] = useState<boolean>(true)
+
+  const priceOptions = getDishPriceOptions(dish)
+  const activeOption = priceOptions.find((o) => o.key === selectedPortion) || priceOptions[0]
+  const activePortion = activeOption?.key
+  const activePrice = activeOption?.price ?? dish?.price ?? 0
+  const hasMultiplePrices = priceOptions.length > 1
 
   // Fetch live dish details from backend so newly created or edited dishes render accurately
   useEffect(() => {
@@ -41,7 +48,7 @@ export default function DishDetail() {
         setDish(resolvedDish)
         setCategory(resolvedCat)
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (isMounted) setIsLoadingDish(false)
       })
@@ -62,7 +69,7 @@ export default function DishDetail() {
             setDishReviews(reviews)
           }
         })
-        .catch(() => {})
+        .catch(() => { })
     }
     return () => {
       isMounted = false
@@ -115,18 +122,28 @@ export default function DishDetail() {
     )
   }
 
-  const currentInCart = getItemQuantity(dish.id)
+  const cartKey =
+    activePortion && activePortion !== 'base' ? `${dish.id}::${activePortion}` : dish.id
+  const cartLabel =
+    activePortion === 'half'
+      ? `${dish.name} (Half Plate)`
+      : activePortion === 'full' && hasMultiplePrices
+        ? `${dish.name} (Full Plate)`
+        : dish.name
+  const currentInCart = getItemQuantity(cartKey)
   const imageSrc = dish.image?.src || category?.fallbackImage.src
   const imageSrcSmall = dish.image?.srcSmall || category?.fallbackImage.srcSmall
 
   const handleAddToCart = () => {
     addToCart(
       {
-        id: dish.id,
-        name: dish.name,
-        price: dish.price,
+        id: cartKey,
+        serverDishId: dish.id,
+        name: cartLabel,
+        price: activePrice,
         image: imageSrcSmall,
         isVeg: true,
+        portion: activePortion,
       },
       selectedQty
     )
@@ -190,8 +207,37 @@ export default function DishDetail() {
                   color: 'var(--color-brass)',
                 }}
               >
-                ₹{dish.price}
+                ₹{activePrice}
               </span>
+
+              {dish.compareAtPrice && dish.compareAtPrice > activePrice && (
+                <span
+                  style={{
+                    fontSize: '16px',
+                    fontFamily: 'var(--font-sans)',
+                    color: 'rgba(246, 239, 228, 0.45)',
+                    textDecoration: 'line-through',
+                  }}
+                >
+                  ₹{dish.compareAtPrice}
+                </span>
+              )}
+
+              {activeOption && activeOption.key !== 'base' && (
+                <span
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-brass-light)',
+                    backgroundColor: 'rgba(200, 169, 126, 0.14)',
+                    padding: '4px 10px',
+                    borderRadius: '4px',
+                    border: '1px solid rgba(200, 169, 126, 0.35)',
+                    fontWeight: 600,
+                  }}
+                >
+                  {activeOption.label}
+                </span>
+              )}
 
               {dish.portion && (
                 <span
@@ -356,9 +402,40 @@ export default function DishDetail() {
                   </div>
                 </div>
 
+                {hasMultiplePrices && (
+                  <div style={{ display: 'flex', gap: '10px', width: '100%', flexWrap: 'wrap' }}>
+                    {priceOptions.map((opt) => {
+                      const isActive = activePortion === opt.key
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setSelectedPortion(opt.key)}
+                          style={{
+                            flex: 1,
+                            minWidth: '110px',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            border: isActive
+                              ? '1.5px solid var(--color-brass)'
+                              : '1px solid rgba(184, 154, 100, 0.25)',
+                            backgroundColor: isActive ? 'rgba(200, 169, 126, 0.2)' : 'rgba(22, 17, 14, 0.85)',
+                            color: isActive ? 'var(--color-brass-light)' : 'rgba(246, 239, 228, 0.78)',
+                          }}
+                        >
+                          {opt.label} · ₹{opt.price}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
                 {/* Subtotal Display */}
                 <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--color-brass-light)' }}>
-                  Total: ₹{dish.price * selectedQty}
+                  Total: ₹{activePrice * selectedQty}
                 </span>
               </div>
 
@@ -395,7 +472,7 @@ export default function DishDetail() {
                   ) : (
                     <>
                       <ShoppingBag size={16} />
-                      <span>Add to Order · ₹{dish.price * selectedQty}</span>
+                      <span>Add to Order · ₹{activePrice * selectedQty}</span>
                     </>
                   )}
                 </button>
