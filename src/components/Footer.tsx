@@ -434,19 +434,16 @@ export default function Footer() {
         {/* 5. Legal Links & Socials */}
         <div className="footer-legal-row">
           {/* Legal Pages */}
-          <div className="footer-legal-links">
+          <div className="footer-legal-links" style={{ gap: '10px 20px' }}>
             <Link href="/terms" className="footer-link-slide footer-legal-link">
               Terms & Conditions
             </Link>
-            <span aria-hidden="true">·</span>
             <Link href="/privacy" className="footer-link-slide footer-legal-link">
               Privacy Policy
             </Link>
-            <span aria-hidden="true">·</span>
             <Link href="/refund-policy" className="footer-link-slide footer-legal-link">
               Refund Policy
             </Link>
-            <span aria-hidden="true">·</span>
             <Link href="/delivery-policy" className="footer-link-slide footer-legal-link">
               Delivery Policy
             </Link>

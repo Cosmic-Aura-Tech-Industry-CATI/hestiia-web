@@ -7,6 +7,8 @@ export const pricingService = {
     fulfillmentType?: 'delivery' | 'pickup';
     couponCode?: string;
     pincode?: string;
+    customerLat?: number;
+    customerLng?: number;
     loyaltyPointsToRedeem?: number;
   }): Promise<BillQuoteBreakdown> => {
     return ApiClient.post<BillQuoteBreakdown>('/pricing/calculate', payload);

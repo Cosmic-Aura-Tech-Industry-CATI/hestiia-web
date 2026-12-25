@@ -1,300 +1,518 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Sparkles, Utensils } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import CuisineSection from '../components/CuisineSection'
-import { MENU_GROUPS, type Dish, type MenuCategory } from '../types/menu'
-import { CUISINES } from '../content/cuisines'
-import { menuService, toViewCategory, toViewDish } from '../services/menu.service'
+import northIndianImg from '../assets/images/cuisine_north_indian.webp'
+import chineseImg from '../assets/images/cuisine_chinese.webp'
+import continentalImg from '../assets/images/cuisine_continental.webp'
+import beveragesDessertsImg from '../assets/images/cuisine_beverages_desserts.webp'
+
+interface ShowcaseMenuItem {
+  name: string
+  price: number
+}
+
+interface CuisineTabData {
+  id: string
+  label: string
+  tagline: string
+  description: string
+  image: string
+  imageAlt: string
+  items: ShowcaseMenuItem[]
+}
+
+/**
+ * All dish names & prices verified directly against Hestiia menu 2026.pdf
+ */
+const CUISINE_TABS: CuisineTabData[] = [
+  {
+    id: 'north-indian',
+    label: 'North Indian',
+    tagline: 'Traditional Indian & Tandoor',
+    description:
+      'Slow-simmered paneer gravies, velvety Dal Makhani, smoky tandoori starters, aromatic biryanis, and freshly baked breads straight from the clay oven.',
+    image: northIndianImg.src,
+    imageAlt: 'North Indian spread featuring Paneer Butter Masala, Dal Makhani, Paneer Tikka, Biryani, and Butter Naan',
+    items: [
+      { name: 'Paneer Butter Masala', price: 315 },
+      { name: 'Kadhai Paneer', price: 305 },
+      { name: 'Dal Makhani', price: 249 },
+      { name: 'Paneer Tikka (6 Pcs.)', price: 265 },
+      { name: 'Tandoori Platter', price: 429 },
+      { name: 'Veg Biryani', price: 209 },
+      { name: 'Butter Naan', price: 49 },
+      { name: 'Laccha Paratha', price: 49 },
+    ],
+  },
+  {
+    id: 'chinese',
+    label: 'Chinese Cuisine',
+    tagline: 'Wok-Tossed & Bold',
+    description:
+      'High-flame wok specials balancing crisp vegetables, fiery chillies, savoury sauces, and golden starters.',
+    image: chineseImg.src,
+    imageAlt: 'Chinese Cuisine spread with Hakka Noodles, Chilli Paneer, Spring Rolls, and Veg Manchurian',
+    items: [
+      { name: 'Chilli Paneer (Dry/Gravy)', price: 239 },
+      { name: 'Veg Manchurian (Dry/Gravy)', price: 205 },
+      { name: 'Honey Chilli Potato', price: 185 },
+      { name: 'Spring Roll', price: 185 },
+      { name: 'Hakka Noodles', price: 205 },
+      { name: 'Veg Fried Rice', price: 185 },
+      { name: 'Hestiia Special Noodles', price: 239 },
+      { name: 'Chinese Platter', price: 429 },
+    ],
+  },
+  {
+    id: 'continental',
+    label: 'Continental',
+    tagline: 'Baked, Grilled & Creamy',
+    description:
+      'Hand-stretched loaded pizzas, rich creamy pastas, gourmet cottage cheese burgers, and crisp comfort bites.',
+    image: continentalImg.src,
+    imageAlt: 'Continental spread featuring loaded veg pizza, creamy White Sauce Pasta, cottage cheese burger, and garlic bread',
+    items: [
+      { name: 'Hestiia Special Pizza', price: 349 },
+      { name: 'Farm Fresh Pizza', price: 275 },
+      { name: 'Pink Sauce Pasta', price: 285 },
+      { name: 'White Sauce Pasta', price: 275 },
+      { name: 'Cottage Cheese Burger', price: 189 },
+      { name: 'Double Decker Burger', price: 169 },
+      { name: 'Cheese Fries', price: 119 },
+      { name: 'Garlic Bread (6 Pcs.)', price: 89 },
+    ],
+  },
+  {
+    id: 'beverages-desserts',
+    label: 'Beverages & Desserts',
+    tagline: 'Sip, Savour & Indulge',
+    description:
+      'House-special mocktails, thick ice-cream shakes, traditional Indian sweets, and warm chocolate desserts.',
+    image: beveragesDessertsImg.src,
+    imageAlt: 'Beverages and desserts spread with Blue Lagoon mocktail, Oreo shake, Gulab Jamun, and chocolate brownie',
+    items: [
+      { name: 'Hestiia Special Mocktail', price: 199 },
+      { name: 'Blue Lagoon', price: 149 },
+      { name: 'Hestiia Special Shake', price: 199 },
+      { name: 'Cold Coffee', price: 149 },
+      { name: 'Rasmalai', price: 59 },
+      { name: 'Hot Chocolate With Brownie', price: 149 },
+      { name: 'Gulab Jamun (2 Pcs.)', price: 89 },
+      { name: 'Fresh Lime Soda', price: 85 },
+    ],
+  },
+]
+
+const AUTO_ROTATE_MS = 4500
 
 export default function Cuisines() {
-  const [allDishes, setAllDishes] = useState<Dish[]>([])
-  const [categories, setCategories] = useState<MenuCategory[]>([])
+  const [activeTabId, setActiveTabId] = useState<string>(CUISINE_TABS[0].id)
+  const [isPaused, setIsPaused] = useState(false)
+  const activeIndex = Math.max(0, CUISINE_TABS.findIndex((t) => t.id === activeTabId))
+  const activeTab = CUISINE_TABS[activeIndex] ?? CUISINE_TABS[0]
 
   useEffect(() => {
-    let isMounted = true
-    Promise.all([menuService.getDishes(), menuService.getCategories()])
-      .then(([fetchedDishes, fetchedCategories]) => {
-        if (!isMounted || !Array.isArray(fetchedDishes) || fetchedDishes.length === 0) return
-        if (Array.isArray(fetchedCategories)) {
-          setCategories(fetchedCategories.map((c, idx) => toViewCategory(c, idx)))
-        }
-        const mapped = fetchedDishes
-          .filter(d => d.available !== false && d.isVeg !== false)
-          .map(d => toViewDish(d, fetchedCategories))
-        setAllDishes(mapped)
+    if (isPaused) return
+    const timer = window.setInterval(() => {
+      setActiveTabId((prev) => {
+        const idx = CUISINE_TABS.findIndex((t) => t.id === prev)
+        const nextIdx = (idx + 1) % CUISINE_TABS.length
+        return CUISINE_TABS[nextIdx].id
       })
-      .catch(() => {})
-    return () => {
-      isMounted = false
-    }
-  }, [])
-
-  // Group dishes for each of the 4 culinary groups
-  const detailedGroups = useMemo(() => {
-    return MENU_GROUPS.map(group => {
-      const cuisineMeta = CUISINES.find(c => c.id === group.id)
-      const groupCategoryIds = categories.filter(c => c.groupId === group.id).map(c => c.id)
-      const groupDishes = allDishes.filter(d => groupCategoryIds.includes(d.categoryId))
-      
-      // Select 7 real dishes prioritizing popular ones
-      const popular = groupDishes.filter(d => d.popular)
-      const nonPopular = groupDishes.filter(d => !d.popular)
-      const sampledDishes = [...popular, ...nonPopular].slice(0, 7)
-
-      const primaryCatId = groupCategoryIds[0] || group.id
-
-      return {
-        ...group,
-        image: cuisineMeta?.image,
-        subtitle: cuisineMeta?.subtitle || 'Culinary Specialities',
-        primaryCatId,
-        dishes: sampledDishes,
-      }
-    })
-  }, [allDishes, categories])
+    }, AUTO_ROTATE_MS)
+    return () => window.clearInterval(timer)
+  }, [isPaused, activeTabId])
 
   return (
     <>
       <PageHero
-        title="Celebrated Regional"
-        accentWord="Flavours"
-        intro="An authentic journey through slow-simmered North Indian heritage curries, fiery Indo-Chinese wok specialities, and indulgent evening treats."
+        eyebrow="100% Pure Vegetarian · Four Signature Kitchens"
+        title="Four Cuisines, Endless"
+        accentWord="Cravings"
+        intro="From slow-simmered North Indian curries and smoky tandoori platters to bold wok-tossed Chinese, creamy Continental classics, signature mocktails, and indulgent desserts."
         currentPage="Cuisines"
       />
 
-      {/* 1. Core Cuisine Visual Showcase (Imported Unchanged) */}
+      {/* 1. Core Cuisine Visual Showcase */}
       <CuisineSection />
 
-      {/* 2. Detailed 4 Group Cards with Real Dishes & Prices */}
+      {/* 2. Interactive Tabbed Split-Showcase */}
       <section
+        id="culinary-worlds"
+        aria-labelledby="culinary-worlds-heading"
         style={{
-          padding: '64px 0 80px',
-          backgroundColor: '#16110E',
-          borderTop: '1px solid rgba(184, 154, 100, 0.15)',
+          padding: 'clamp(64px, 8vw, 96px) 0',
+          background: 'linear-gradient(180deg, #111715 0%, #1A1712 100%)',
+          borderTop: '1px solid rgba(212, 175, 122, 0.16)',
         }}
       >
-        <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '52px' }}>
+        <div className="container" style={{ maxWidth: '1220px', margin: '0 auto', padding: '0 20px' }}>
+          {/* Section Header */}
+          <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 36px' }}>
             <span
               style={{
                 fontFamily: 'var(--font-sans)',
                 fontSize: '11px',
                 fontWeight: 600,
-                letterSpacing: '0.2em',
+                letterSpacing: '0.22em',
                 textTransform: 'uppercase',
-                color: 'var(--color-brass)',
+                color: '#D4AF7A',
                 display: 'block',
-                marginBottom: '10px',
+                marginBottom: '12px',
               }}
             >
-              Curated Highlights from Our Kitchen
+              Crafted to Order
             </span>
             <h2
+              id="culinary-worlds-heading"
               style={{
                 fontFamily: 'var(--font-serif)',
-                fontSize: 'clamp(30px, 3.8vw, 46px)',
-                fontWeight: 300,
-                color: 'var(--color-text-inverse)',
-                margin: '0 auto 16px',
-                lineHeight: 1.2,
+                fontSize: 'clamp(30px, 4vw, 48px)',
+                fontWeight: 400,
+                color: '#FFFFFF',
+                margin: '0 0 14px',
+                lineHeight: 1.15,
               }}
             >
-              Four Culinary Chapters, <em style={{ fontStyle: 'italic', color: 'var(--color-brass-light)' }}>One Kitchen</em>
+              Explore Our <em style={{ fontStyle: 'italic', color: '#D4AF7A' }}>Culinary Worlds</em>
             </h2>
             <p
               style={{
-                fontSize: '14px',
-                color: 'rgba(246, 239, 228, 0.7)',
-                maxWidth: '560px',
-                margin: '0 auto',
+                fontFamily: 'var(--font-sans)',
+                fontSize: '14.5px',
                 lineHeight: 1.7,
+                color: 'rgba(246, 239, 228, 0.74)',
+                margin: 0,
               }}
             >
-              Each dish is prepared to order using cold-pressed oils, slow-roasted whole spices, and farm-fresh ingredients.
+              Pure vegetarian flavours brought together across four signature kitchens—freshly prepared with whole spices and house-made sauces.
             </p>
           </div>
 
+          {/* Centered Pill Tabs */}
           <div
+            role="tablist"
+            aria-label="Cuisine Categories"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-              gap: '28px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '10px',
+              marginBottom: '40px',
             }}
           >
-            {detailedGroups.map(group => (
-              <div
-                key={group.id}
-                style={{
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(38, 31, 26, 0.75)',
-                  border: '1px solid rgba(184, 154, 100, 0.22)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
-                }}
-              >
-                {/* Header with image */}
-                <div>
-                  {group.image && (
-                    <div style={{ position: 'relative', height: '180px', overflow: 'hidden' }}>
-                      <img
-                        src={group.image}
-                        alt={group.name}
-                        loading="lazy"
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: 'block',
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background: 'linear-gradient(180deg, transparent 40%, rgba(38, 31, 26, 0.95) 100%)',
-                        }}
-                      />
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          backgroundColor: 'rgba(20, 16, 13, 0.85)',
-                          border: '1px solid rgba(184, 154, 100, 0.3)',
-                          padding: '4px 10px',
-                          borderRadius: '20px',
-                          fontSize: '11px',
-                          fontFamily: 'var(--font-sans)',
-                          color: 'var(--color-brass-light)',
-                          letterSpacing: '0.04em',
-                        }}
-                      >
-                        {group.subtitle}
-                      </span>
-                    </div>
-                  )}
+            {CUISINE_TABS.map((tab) => {
+              const isActive = tab.id === activeTab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`cuisine-panel-${tab.id}`}
+                  onClick={() => setActiveTabId(tab.id)}
+                  style={{
+                    padding: '11px 22px',
+                    borderRadius: '999px',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: '13px',
+                    fontWeight: isActive ? 700 : 500,
+                    letterSpacing: '0.04em',
+                    cursor: 'pointer',
+                    border: isActive ? '1px solid #D4AF7A' : '1px solid rgba(212, 175, 122, 0.28)',
+                    backgroundColor: isActive ? '#D4AF7A' : 'rgba(26, 23, 18, 0.55)',
+                    color: isActive ? '#111715' : 'rgba(246, 239, 228, 0.88)',
+                    transition: 'background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
 
-                  <div style={{ padding: '24px 24px 16px' }}>
+          {/* Split Showcase Card (Horizontal: 44% Image / 56% Content on Desktop, Stacked on Mobile) */}
+          <div
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            style={{
+              position: 'relative',
+              overflow: 'hidden',
+              backgroundColor: 'rgba(22, 19, 15, 0.82)',
+              border: '1px solid rgba(212, 175, 122, 0.22)',
+              borderRadius: '20px',
+              padding: 'clamp(18px, 2.4vw, 28px)',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+            }}
+          >
+            {/* Live Auto-Rotation Gold Progress Bar */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: '3px',
+                backgroundColor: 'rgba(212, 175, 122, 0.14)',
+              }}
+            >
+              <motion.div
+                key={`${activeTab.id}-${isPaused ? 'paused' : 'play'}`}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: isPaused ? 0 : 1 }}
+                transition={{ duration: isPaused ? 0.15 : AUTO_ROTATE_MS / 1000, ease: 'linear' }}
+                style={{
+                  height: '100%',
+                  transformOrigin: 'left center',
+                  background: 'linear-gradient(90deg, #B89A64, #E4CBA4)',
+                }}
+              />
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab.id}
+                id={`cuisine-panel-${activeTab.id}`}
+                role="tabpanel"
+                initial={{ opacity: 0, x: 26 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -26 }}
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                className="hestiia-cuisine-split-grid"
+              >
+                {/* Left Column (44%): Compact Horizontal Rounded Image + Badge */}
+                <div className="hestiia-cuisine-split-image-wrap">
+                  <img
+                    src={activeTab.image}
+                    alt={activeTab.imageAlt}
+                    loading="lazy"
+                    decoding="async"
+                    width={960}
+                    height={720}
+                    className="hestiia-cuisine-split-image"
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(180deg, rgba(17, 23, 21, 0.1) 35%, rgba(17, 23, 21, 0.72) 100%)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '16px',
+                      left: '16px',
+                      backgroundColor: 'rgba(17, 23, 21, 0.88)',
+                      border: '1px solid rgba(212, 175, 122, 0.55)',
+                      color: '#D4AF7A',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      padding: '6px 14px',
+                      borderRadius: '999px',
+                    }}
+                  >
+                    {activeTab.tagline}
+                  </span>
+                </div>
+
+                {/* Right Column (55%): Heading + 2-col Dotted Menu List + Action Buttons */}
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
+                  <div>
                     <h3
                       style={{
                         fontFamily: 'var(--font-serif)',
-                        fontSize: '24px',
+                        fontSize: 'clamp(28px, 3vw, 38px)',
                         fontWeight: 400,
-                        color: 'var(--color-text-inverse)',
-                        margin: '0 0 8px',
+                        color: '#FFFFFF',
+                        margin: '0 0 10px',
+                        lineHeight: 1.15,
                       }}
                     >
-                      {group.name}
+                      {activeTab.label}
                     </h3>
                     <p
                       style={{
-                        fontSize: '13px',
-                        lineHeight: 1.6,
-                        color: 'rgba(246, 239, 228, 0.7)',
-                        margin: '0 0 20px',
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: '14px',
+                        lineHeight: 1.65,
+                        color: 'rgba(246, 239, 228, 0.74)',
+                        margin: '0 0 26px',
                       }}
                     >
-                      {group.description}
+                      {activeTab.description}
                     </p>
 
-                    {/* Dish list with real prices */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '10px',
-                        borderTop: '1px solid rgba(184, 154, 100, 0.15)',
-                        paddingTop: '16px',
-                      }}
-                    >
-                      {group.dishes.map(dish => (
+                    {/* 2-Column Clean Dish List (No Prices) */}
+                    <div className="hestiia-cuisine-split-menu-grid">
+                      {activeTab.items.map((item) => (
                         <div
-                          key={dish.id}
+                          key={item.name}
                           style={{
                             display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'baseline',
-                            gap: '12px',
+                            alignItems: 'center',
+                            gap: '10px',
+                            minWidth: 0,
+                            paddingBottom: '4px',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            {dish.popular && (
-                              <Sparkles size={12} color="var(--color-brass)" style={{ flexShrink: 0 }} />
-                            )}
-                            <span
-                              style={{
-                                fontSize: '13px',
-                                color: 'rgba(246, 239, 228, 0.9)',
-                                fontFamily: 'var(--font-sans)',
-                              }}
-                            >
-                              {dish.name}
-                            </span>
-                          </div>
                           <span
+                            aria-hidden="true"
                             style={{
-                              fontSize: '13px',
-                              fontWeight: 600,
-                              color: 'var(--color-brass)',
-                              fontFamily: 'var(--font-sans)',
+                              width: '5px',
+                              height: '5px',
+                              borderRadius: '50%',
+                              backgroundColor: '#D4AF7A',
                               flexShrink: 0,
                             }}
+                          />
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-sans)',
+                              fontSize: '14px',
+                              fontWeight: 500,
+                              color: '#F6EFE4',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
                           >
-                            ₹{dish.price}
+                            {item.name}
                           </span>
                         </div>
                       ))}
                     </div>
                   </div>
-                </div>
 
-                {/* Card footer CTA linking to /menu?cat=<id> */}
-                <div
-                  style={{
-                    padding: '16px 24px 24px',
-                    borderTop: '1px solid rgba(184, 154, 100, 0.12)',
-                    marginTop: '12px',
-                  }}
-                >
-                  <Link
-                    href={`/menu?cat=${group.primaryCatId}`}
+                  {/* Bottom Action Bar */}
+                  <div
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-sans)',
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      color: 'var(--color-brass)',
-                      textDecoration: 'none',
-                      transition: 'color 0.2s ease',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      marginTop: '30px',
+                      paddingTop: '22px',
+                      borderTop: '1px solid rgba(212, 175, 122, 0.16)',
                     }}
                   >
-                    <Utensils size={13} />
-                    <span>See in Menu</span>
-                    <ArrowRight size={13} />
-                  </Link>
+                    <Link
+                      href="/menu"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        padding: '12px 24px',
+                        borderRadius: '8px',
+                        backgroundColor: '#D4AF7A',
+                        color: '#111715',
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span>View Full Menu</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+
+                    <Link
+                      href="/contact#reserve-form"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '12px 24px',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(212, 175, 122, 0.55)',
+                        backgroundColor: 'transparent',
+                        color: '#D4AF7A',
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Reserve a Table
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
+
+        <style>{`
+          .hestiia-cuisine-split-grid {
+            display: grid;
+            grid-template-columns: 44% minmax(0, 1fr);
+            gap: 28px;
+            align-items: center;
+          }
+          .hestiia-cuisine-split-image-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            max-height: 360px;
+            border-radius: 14px;
+            overflow: hidden;
+            background-color: #111715;
+          }
+          .hestiia-cuisine-split-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .hestiia-cuisine-split-image-wrap:hover .hestiia-cuisine-split-image {
+            transform: scale(1.05);
+          }
+          .hestiia-cuisine-split-menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 24px;
+          }
+          @media (max-width: 960px) {
+            .hestiia-cuisine-split-grid {
+              grid-template-columns: 1fr;
+              gap: 22px;
+            }
+            .hestiia-cuisine-split-image-wrap {
+              max-height: 320px;
+            }
+          }
+          @media (max-width: 600px) {
+            .hestiia-cuisine-split-menu-grid {
+              grid-template-columns: 1fr;
+              gap: 10px;
+            }
+          }
+        `}</style>
       </section>
 
       {/* 3. Closing CTA Band */}
       <PageClosingCta
         title="Savor Every Flavor at"
         accentWord="Hestiia"
-        subtitle="Explore all 193 pure vegetarian delicacies live at our Shyam Nagar sanctuary."
+        subtitle="Explore our pure vegetarian delicacies live at our Shyam Nagar sanctuary."
       />
     </>
   )

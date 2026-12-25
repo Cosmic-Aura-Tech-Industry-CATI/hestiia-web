@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, Home, Phone, Clock, ChefHat, Truck, AlertCircle, RefreshCw, FileText } from 'lucide-react'
+import { CheckCircle2, Home, Phone, ChefHat, Truck, AlertCircle, RefreshCw, FileText, PackageCheck } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
@@ -26,13 +26,26 @@ export default function OrderSuccess() {
     setRecentOrders(getRecentOrders())
   }, [])
 
+  const fetchDelivery = (num: string) => {
+    const cleanNum = num.trim().replace(/^#+/, '').trim().toUpperCase()
+    if (!cleanNum) return
+    deliveryService
+      .trackOrderDelivery(cleanNum)
+      .then((res) => {
+        if (res.success && res.tracking) setDeliveryTracking(res.tracking)
+      })
+      .catch(() => {})
+  }
+
   const fetchOrder = (num: string) => {
+    const cleanNum = num.trim().replace(/^#+/, '').trim().toUpperCase()
+    if (!cleanNum) return
     setLoading(true)
     setError(null)
 
     // Fallback: Check local session storage for recent order
     try {
-      const cached = sessionStorage.getItem(`last_placed_order_${num}`)
+      const cached = sessionStorage.getItem(`last_placed_order_${cleanNum}`)
       if (cached) {
         const parsed = JSON.parse(cached)
         setOrder(parsed)
@@ -42,8 +55,10 @@ export default function OrderSuccess() {
       // Storage unavailable
     }
 
+    fetchDelivery(cleanNum)
+
     ordersService
-      .getOrder(num)
+      .getOrder(cleanNum)
       .then((res) => {
         if (res.success && res.order) {
           setOrder(res.order)
@@ -65,47 +80,49 @@ export default function OrderSuccess() {
       .finally(() => setLoading(false))
   }
 
+  const activeOrderNumber = orderNumber || order?.orderNumber
+  const isTerminalStatus = order?.orderStatus === 'completed' || order?.orderStatus === 'cancelled'
+
   useEffect(() => {
     if (orderNumber) {
       fetchOrder(orderNumber)
-      const fetchDelivery = () => {
-        deliveryService
-          .trackOrderDelivery(orderNumber)
-          .then((res) => {
-            if (res.success && res.tracking) setDeliveryTracking(res.tracking)
-          })
-          .catch(() => {})
-      }
-      fetchDelivery()
-      const interval = setInterval(() => {
-        fetchOrder(orderNumber)
-        fetchDelivery()
-      }, 15000)
-      return () => clearInterval(interval)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderNumber])
 
-  const getStepIndex = (status?: string) => {
+  useEffect(() => {
+    if (!activeOrderNumber || isTerminalStatus) return
+    fetchDelivery(activeOrderNumber)
+    const interval = setInterval(() => {
+      fetchOrder(activeOrderNumber)
+    }, 5000)
+    return () => clearInterval(interval)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOrderNumber, isTerminalStatus])
+
+  // Returns how many of the 4 steps are COMPLETED (0..4).
+  // Index equal to completedCount is the NEXT active/blinking step.
+  const getCompletedCount = (status?: string) => {
     switch (status) {
       case 'pending':
-        return 0
+        return 0 // Step 0 (Order Confirmed) blinks
       case 'confirmed':
-        return 1
       case 'preparing':
-        return 2
       case 'ready_for_pickup':
+        return 1 // Order Confirmed ✓, Step 1 (Order Preparing) blinks
       case 'out_for_delivery':
-        return 3
+        return 2 // Order Confirmed ✓, Order Preparing ✓, Step 2 (On the Way) blinks
       case 'completed':
-        return 4
+        return 4 // All 4 steps complete ✓
       case 'cancelled':
         return -1
       default:
-        return 1
+        return 0
     }
   }
 
-  const currentStep = getStepIndex(order?.orderStatus)
+  const completedCount = getCompletedCount(order?.orderStatus)
+  const isDelivered = order?.orderStatus === 'completed'
 
   return (
     <>
@@ -143,7 +160,7 @@ export default function OrderSuccess() {
               >
                 <input
                   type="text"
-                  placeholder="e.g. ORD-12345"
+                  placeholder="e.g. HST-26-003"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   style={{
@@ -300,13 +317,55 @@ export default function OrderSuccess() {
                     letterSpacing: '0.08em',
                   }}
                 >
-                  {order.orderStatus.replace('_', ' ')}
+                  {order.orderStatus === 'completed'
+                    ? 'Order Delivered'
+                    : order.orderStatus === 'out_for_delivery'
+                    ? 'On the Way'
+                    : order.orderStatus === 'confirmed' || order.orderStatus === 'preparing'
+                    ? 'Preparing'
+                    : order.orderStatus.replace(/_/g, ' ')}
                 </div>
               </div>
 
-              {/* 4-Step Visual Stepper */}
+              {/* Delivered Success Banner */}
+              {isDelivered && (
+                <div
+                  style={{
+                    backgroundColor: 'rgba(74, 222, 128, 0.12)',
+                    border: '1px solid rgba(74, 222, 128, 0.35)',
+                    borderRadius: '12px',
+                    padding: '16px 20px',
+                    marginBottom: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                  }}
+                >
+                  <PackageCheck size={24} color="#4ADE80" style={{ flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: '#86EFAC' }}>
+                      Order Delivered Successfully!
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: 'rgba(246, 239, 228, 0.8)', marginTop: '2px' }}>
+                      Thank you for ordering from Hestiia Restaurant. Enjoy your pure vegetarian meal!
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 4-Step Live Visual Stepper (Confirm → Prepare → On the Way → Delivered) */}
               {order.orderStatus !== 'cancelled' && (
-                <div style={{ margin: '32px 0 40px', position: 'relative' }}>
+                <div style={{ margin: '28px 0 36px', position: 'relative' }}>
+                  <style>{`
+                    @keyframes hestiaStepPulse {
+                      0% { box-shadow: 0 0 0 0 rgba(212, 175, 122, 0.65); opacity: 1; }
+                      70% { box-shadow: 0 0 0 12px rgba(212, 175, 122, 0); opacity: 0.85; }
+                      100% { box-shadow: 0 0 0 0 rgba(212, 175, 122, 0); opacity: 1; }
+                    }
+                    .hestia-step-blinking {
+                      animation: hestiaStepPulse 1.6s ease-in-out infinite;
+                    }
+                  `}</style>
                   <div
                     style={{
                       display: 'grid',
@@ -316,38 +375,61 @@ export default function OrderSuccess() {
                     }}
                   >
                     {[
-                      { label: 'Received', icon: Clock, desc: 'Sent to Kitchen' },
-                      { label: 'Confirmed', icon: CheckCircle2, desc: 'Accepted by Chef' },
-                      { label: 'Preparing', icon: ChefHat, desc: 'Cooking Pure Veg' },
-                      { label: order.fulfillmentType === 'delivery' ? 'On the Way' : 'Ready', icon: Truck, desc: 'Hot & Packed' },
+                      { label: 'Order Confirmed', icon: CheckCircle2, desc: 'Accepted by Kitchen' },
+                      { label: 'Order Preparing', icon: ChefHat, desc: 'Cooking Fresh' },
+                      { label: 'On the Way', icon: Truck, desc: 'With Delivery Partner' },
+                      { label: 'Order Delivered', icon: PackageCheck, desc: 'Handed Over' },
                     ].map((step, idx) => {
                       const Icon = step.icon
-                      const isDone = currentStep >= idx + 1
-                      const isCurrent = currentStep === idx + 1
+                      const isDone = idx < completedCount
+                      const isBlinking = !isDelivered && idx === completedCount
                       return (
-                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <div key={step.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <div
+                            className={isBlinking ? 'hestia-step-blinking' : undefined}
                             style={{
-                              width: '44px',
-                              height: '44px',
+                              width: '46px',
+                              height: '46px',
                               borderRadius: '50%',
-                              backgroundColor: isDone ? 'var(--color-brass)' : isCurrent ? 'rgba(184, 154, 100, 0.25)' : 'rgba(24, 19, 16, 0.8)',
-                              border: isCurrent ? '2px solid var(--color-brass)' : isDone ? 'none' : '1px solid rgba(184, 154, 100, 0.2)',
-                              color: isDone ? '#16110E' : isCurrent ? 'var(--color-brass)' : 'rgba(246, 239, 228, 0.4)',
+                              backgroundColor: isDelivered
+                                ? '#22C55E'
+                                : isDone
+                                ? 'var(--color-brass)'
+                                : isBlinking
+                                ? 'rgba(212, 175, 122, 0.2)'
+                                : 'rgba(24, 19, 16, 0.8)',
+                              border: isBlinking
+                                ? '2px solid #D4AF7A'
+                                : isDone
+                                ? 'none'
+                                : '1px solid rgba(184, 154, 100, 0.22)',
+                              color: isDone || isDelivered ? '#111715' : isBlinking ? '#D4AF7A' : 'rgba(246, 239, 228, 0.35)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               marginBottom: '10px',
-                              transition: 'all 0.3s',
+                              transition: 'all 0.3s ease',
                             }}
                           >
                             <Icon size={20} />
                           </div>
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: isDone || isCurrent ? '#F6EFE4' : 'rgba(246, 239, 228, 0.5)' }}>
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: isDone || isBlinking ? 700 : 500,
+                              color: isDelivered
+                                ? '#86EFAC'
+                                : isDone
+                                ? '#F6EFE4'
+                                : isBlinking
+                                ? '#D4AF7A'
+                                : 'rgba(246, 239, 228, 0.45)',
+                            }}
+                          >
                             {step.label}
                           </span>
-                          <span style={{ fontSize: '10px', color: 'rgba(246, 239, 228, 0.4)', marginTop: '2px' }}>
-                            {step.desc}
+                          <span style={{ fontSize: '10px', color: isBlinking ? 'rgba(212, 175, 122, 0.8)' : 'rgba(246, 239, 228, 0.4)', marginTop: '2px' }}>
+                            {isBlinking ? 'In Progress...' : step.desc}
                           </span>
                         </div>
                       )
@@ -399,6 +481,9 @@ export default function OrderSuccess() {
                       <strong style={{ fontSize: '20px', letterSpacing: '0.2em', color: 'var(--color-brass)', fontFamily: 'monospace' }}>
                         {deliveryTracking.otp}
                       </strong>
+                      <span style={{ display: 'block', fontSize: '9.5px', color: 'rgba(246, 239, 228, 0.5)', marginTop: '2px' }}>
+                        Share with rider
+                      </span>
                     </div>
                   )}
                 </div>

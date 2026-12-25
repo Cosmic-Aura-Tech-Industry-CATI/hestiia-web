@@ -1,7 +1,7 @@
-import paneerImg from '../assets/images/paneer_butter_masala.webp'
-import noodlesImg from '../assets/images/chinese_noodles.webp'
-import snacksImg from '../assets/images/fast_food_snacks.webp'
-import dessertImg from '../assets/images/dessert_kheer.webp'
+import northIndianImg from '../assets/images/cuisine_north_indian.webp'
+import chineseImg from '../assets/images/cuisine_chinese.webp'
+import continentalImg from '../assets/images/cuisine_continental.webp'
+import beveragesDessertsImg from '../assets/images/cuisine_beverages_desserts.webp'
 
 export interface CuisineCategory {
   id: string
@@ -17,37 +17,41 @@ export const CUISINES: CuisineCategory[] = [
   {
     id: 'north-indian',
     title: 'North Indian',
-    subtitle: 'Heritage Curries & Breads',
-    description: 'Slow-simmered vegetarian curries, rich paneer gravies, aromatic dal makhani, and tandoor breads.',
-    image: paneerImg.src,
+    subtitle: 'Traditional Indian & Tandoor',
+    description:
+      'Rich paneer gravies, slow-cooked Dal Makhani, smoky Paneer Tikka, aromatic biryanis, and freshly baked tandoori breads.',
+    image: northIndianImg.src,
     order: 1,
-    highlights: ['Paneer Butter Masala', 'Dal Makhani', 'Stuffed Naan & Kulcha', 'Shahi Paneer'],
+    highlights: ['Paneer Butter Masala', 'Dal Makhani', 'Paneer Tikka', 'Butter Naan & Biryani'],
   },
   {
     id: 'chinese',
-    title: 'Chinese Vegetarian',
-    subtitle: 'Wok-Tossed & Bold',
-    description: 'Fresh wok preparations balancing fiery peppers, ginger, and savoury sauces crafted with crisp vegetables.',
-    image: noodlesImg.src,
+    title: 'Chinese Cuisine',
+    subtitle: 'Starters & Main Course',
+    description:
+      'Sizzling Hakka noodles, fiery Chilli Paneer, crispy spring rolls, Veg Manchurian, fried rice, and Hestiia special Chinese platters.',
+    image: chineseImg.src,
     order: 2,
-    highlights: ['Hakka Noodles', 'Crispy Chilli Paneer', 'Veg Manchurian', 'Fried Rice'],
+    highlights: ['Hakka Noodles', 'Crispy Chilli Paneer', 'Spring Rolls', 'Veg Manchurian'],
   },
   {
-    id: 'fast-food',
-    title: 'Fast Food & Snacks',
-    subtitle: 'Evening Bites & Casual Classics',
-    description: 'Handcrafted sandwiches, crisp pizzas, vibrant chaat, and quick comfort bites for evening cravings.',
-    image: snacksImg.src,
+    id: 'continental',
+    title: 'Continental',
+    subtitle: 'Pizza, Pasta & Burgers',
+    description:
+      'Freshly baked loaded pizzas, rich creamy pasta, gourmet cottage cheese burgers, grilled sandwiches, and garlic bread.',
+    image: continentalImg.src,
     order: 3,
-    highlights: ['Crispy Snacks', 'Artisanal Sandwiches', 'Gourmet Pizza', 'Loaded Fries'],
+    highlights: ['Loaded Veg Pizza', 'White Sauce Pasta', 'Cottage Cheese Burger', 'Garlic Bread'],
   },
   {
-    id: 'desserts',
-    title: 'Desserts & Beverages',
-    subtitle: 'Sweet Endings & Refreshing Sips',
-    description: 'Traditional slow-cooked kheer, rich halwas, cooling shakes, mocktails, and freshly brewed coffees.',
-    image: dessertImg.src,
+    id: 'beverages-desserts',
+    title: 'Beverages & Desserts',
+    subtitle: 'Mocktails, Shakes & Sweets',
+    description:
+      'Signature mocktails like Blue Ice, thick shakes, rich Kesariya Kheer, hot chocolate brownie with ice cream, and sweet treats.',
+    image: beveragesDessertsImg.src,
     order: 4,
-    highlights: ['Saffron Kheer', 'Gulab Jamun', 'Artisanal Mocktails', 'Cold Brews & Shakes'],
+    highlights: ['Blue Ice Mocktail', 'Oreo Shake', 'Kesariya Kheer', 'Brownie & Gulab Jamun'],
   },
 ]

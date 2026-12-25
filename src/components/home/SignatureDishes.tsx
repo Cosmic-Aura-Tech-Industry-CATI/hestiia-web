@@ -105,13 +105,13 @@ export default function SignatureDishes() {
           start: 'top top',
           end: () => `+=${Math.max(400, getScrollDist())}`,
           pin: true,
-          scrub: 1,
+          scrub: 0.25,
           anticipatePin: 1,
           invalidateOnRefresh: true,
         },
       })
 
-      // Horizontal track slide
+      // Horizontal track slide (GPU transform only; removed redundant per-image parallax scrub)
       tl.to(track, {
         x: () => -getScrollDist(),
         ease: 'none',
@@ -128,16 +128,6 @@ export default function SignatureDishes() {
           0
         )
       }
-
-      // Parallax effect on card images inside
-      tl.to(
-        '.signature-card__img-parallax',
-        {
-          x: -36,
-          ease: 'none',
-        },
-        0
-      )
     })
 
     return () => {
@@ -203,9 +193,9 @@ export default function SignatureDishes() {
           <Link
             href="/menu"
             className="signature-menu-btn"
-            aria-label="See full menu with 193 dishes"
+            aria-label="See full menu"
           >
-            <span>See Full Menu (193 Dishes)</span>
+            <span>See Full Menu</span>
             <ArrowRight size={14} className="menu-btn-arrow" />
           </Link>
 

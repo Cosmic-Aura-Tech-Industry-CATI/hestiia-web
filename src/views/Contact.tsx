@@ -22,6 +22,7 @@ import {
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
+import { EVENT_MENU_PACKAGES, formatPackageBudgetLabel } from '../data/eventPackages'
 import { InstagramIcon } from '../components/icons/InstagramIcon'
 import { FacebookIcon } from '../components/icons/FacebookIcon'
 import ThemedSelect from '../components/ui/ThemedSelect'
@@ -1155,23 +1156,25 @@ export default function Contact() {
                     </div>
                   )}
 
-                  <div
-                    className={`party-notice${partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests ? ' party-notice--active' : ''}`}
-                    aria-live="polite"
-                  >
-                    <div className="party-notice-main">
-                      <Building2 size={18} className="party-notice-icon" aria-hidden="true" />
-                      <span>
-                        Parties of {PARTY_RULES.fullRestaurantFromGuests} or more guests book the full restaurant.
-                      </span>
+                  {partyFormData.eventType !== 'kitty_party' && (
+                    <div
+                      className={`party-notice${partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests ? ' party-notice--active' : ''}`}
+                      aria-live="polite"
+                    >
+                      <div className="party-notice-main">
+                        <Building2 size={18} className="party-notice-icon" aria-hidden="true" />
+                        <span>
+                          Parties of {PARTY_RULES.fullRestaurantFromGuests} or more guests book the full restaurant.
+                        </span>
+                      </div>
+                      {partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests && (
+                        <span className="party-notice-pill">
+                          <Check size={12} aria-hidden="true" />
+                          Full restaurant
+                        </span>
+                      )}
                     </div>
-                    {partyFormData.guestCount >= PARTY_RULES.fullRestaurantFromGuests && (
-                      <span className="party-notice-pill">
-                        <Check size={12} aria-hidden="true" />
-                        Full restaurant
-                      </span>
-                    )}
-                  </div>
+                  )}
 
                   <TimeRangeFields
                     eventType={partyFormData.eventType}
@@ -1188,10 +1191,10 @@ export default function Contact() {
                     endError={partyEndError}
                   />
 
-                  {/* Package / Budget Preference */}
+                  {/* Event Menu Package (Synced with /party) */}
                   <div style={{ marginBottom: '16px' }}>
                     <label htmlFor="contact-party-budget" className="party-label">
-                      Catering Package / Per-Plate Budget Range
+                      Event Menu Package (Full Restaurant Booking)
                     </label>
                     <select
                       id="contact-party-budget"
@@ -1199,10 +1202,17 @@ export default function Contact() {
                       onChange={(e) => setPartyFormData({ ...partyFormData, budgetRange: e.target.value })}
                       className="party-input"
                     >
-                      <option value="₹450 – ₹650 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Classic Pure Veg Feast (₹450 – ₹650 / guest)</option>
-                      <option value="₹650 – ₹850 per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Royal Banquet Spread (₹650 – ₹850 / guest)</option>
-                      <option value="₹850 – ₹1,200+ per guest" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Grand Luxury Celebration (₹850 – ₹1,200+ / guest)</option>
-                      <option value="Custom Budget / Need Menu Consultation" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>Custom Menu / Discuss with Banquet Manager</option>
+                      {EVENT_MENU_PACKAGES.map((pkg) => {
+                        const val = formatPackageBudgetLabel(pkg)
+                        return (
+                          <option key={pkg.id} value={val} style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>
+                            {pkg.name} — ₹{pkg.pricePerGuest}/- ({pkg.gstNote}) per guest
+                          </option>
+                        )
+                      })}
+                      <option value="Custom Budget / Need Menu Consultation" style={{ backgroundColor: '#1A1410', color: '#F6EFE4' }}>
+                        Custom Menu / Discuss with Banquet Manager
+                      </option>
                     </select>
                   </div>
 
@@ -1624,19 +1634,6 @@ export default function Contact() {
                   </span>
                   <span style={{ fontSize: '12px', color: 'rgba(246, 239, 228, 0.5)' }}>
                     Lunch, Evening Snacks & Dinner Service
-                  </span>
-                </div>
-              </div>
-
-              {/* Price Range */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                <Wallet size={20} color="var(--color-brass)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong style={{ display: 'block', fontSize: '13px', color: 'var(--color-text-inverse)', marginBottom: '4px' }}>
-                    Average Cost
-                  </strong>
-                  <span style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.85)' }}>
-                    ₹200–400 per person · 100% Pure Veg
                   </span>
                 </div>
               </div>

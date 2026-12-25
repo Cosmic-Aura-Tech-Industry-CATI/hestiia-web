@@ -5,6 +5,7 @@ import { ChevronDown, HelpCircle, ShieldCheck } from 'lucide-react'
 import SplitText from '../reactbits/SplitText'
 import DrawLine from '../reactbits/DrawLine'
 import { RESTAURANT } from '../../content/restaurant'
+import PureVegIcon from '../ui/PureVegIcon'
 
 interface FaqItem {
   question: string
@@ -25,12 +26,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'What cuisines and signature dishes are served at Hestiia?',
     answer:
-      'We serve over 193 authentic pure vegetarian delicacies across North Indian heritage curries (Paneer Butter Masala, Dal Makhani, Shahi Paneer, Kadhai Paneer), hot tandoori breads, sizzling Indo-Chinese wok specialties (Hakka Noodles, Crispy Chilli Paneer, Manchurian), handcrafted pizzas, gourmet burgers, sandwiches, and traditional desserts.',
-  },
-  {
-    question: 'What is the average cost per person at Hestiia Restaurant?',
-    answer:
-      'Hestiia offers premium dining at an affordable price of ₹200 to ₹400 per person. Whether you are visiting for a quick lunch, family dinner, or weekend celebration, our extensive menu offers great quality and generous portions at honest prices.',
+      'We serve a wide selection of authentic pure vegetarian delicacies across North Indian heritage curries (Paneer Butter Masala, Dal Makhani, Shahi Paneer, Kadhai Paneer), hot tandoori breads, sizzling Indo-Chinese wok specialties (Hakka Noodles, Crispy Chilli Paneer, Manchurian), handcrafted pizzas, gourmet burgers, sandwiches, and traditional desserts.',
   },
   {
     question: 'Is Hestiia a family-friendly restaurant in Shyam Nagar?',
@@ -45,7 +41,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Does Hestiia provide food delivery in Shyam Nagar and nearby areas?',
     answer:
-      'Yes, online home delivery from our website is available strictly within a 2 km radius of Hestiia Restaurant in Shyam Nagar, Kanpur. Takeaway pickup is available for all orders, and wider delivery coverage may also be available through our delivery partners.',
+      'Yes! Online home delivery from our website is free within a 2 km radius of Hestiia Restaurant in Shyam Nagar, Kanpur. Beyond 2 km, delivery charges apply according to distance. Takeaway pickup is also available for all orders.',
   },
   {
     question: 'What are the operating hours of Hestiia Restaurant?',
@@ -264,7 +260,7 @@ export default function FaqSection() {
             textAlign: 'center',
           }}
         >
-          <ShieldCheck size={18} />
+          <PureVegIcon size={16} />
           <span>
             <strong>100% Pure Vegetarian Assurance:</strong> All dairy, oils, sauces, and spices are strictly plant and milk-based.
           </span>
@@ -307,7 +303,12 @@ export default function FaqSection() {
                 <tr style={{ borderBottom: '1px solid rgba(184, 154, 100, 0.12)' }}>
                   <td style={{ padding: '11px 16px', fontWeight: 500 }}>Family Dine-In</td>
                   <td style={{ padding: '11px 16px' }}>11:00 AM – 11:00 PM (Daily)</td>
-                  <td style={{ padding: '11px 16px' }}>₹200 – ₹400 per person · 100% Pure Veg</td>
+                  <td style={{ padding: '11px 16px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <PureVegIcon size={13} />
+                      <span>100% Pure Vegetarian</span>
+                    </span>
+                  </td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid rgba(184, 154, 100, 0.12)' }}>
                   <td style={{ padding: '11px 16px', fontWeight: 500 }}>Home Delivery &amp; Takeaway</td>

@@ -11,9 +11,21 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 20px;
+  gap: 24px;
   margin-bottom: 40px;
+}
+
+.cuisines-teaser__header-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 767px) {
+  .cuisines-teaser__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
 }
 
 .cuisines-teaser__eyebrow {
@@ -29,11 +41,11 @@
 
 .cuisines-teaser__title {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
   font-weight: 400;
   color: var(--color-text-inverse, #F6EFE4);
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
@@ -41,6 +53,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--color-brass, #B89A64);
   font-family: var(--font-sans);
   font-size: 13px;
@@ -49,7 +63,7 @@
   text-transform: uppercase;
   text-decoration: none;
   padding: 8px 0;
-  transition: color 0.25s ease;
+  transition: color 0.2s ease;
   line-height: 1;
 }
 
@@ -88,13 +102,15 @@
 }
 
 .cuisine-teaser-card-wrap {
+  display: flex;
   height: 100%;
 }
 
 /* Card Styling: Image top, content below */
 .cuisines-teaser-card {
   position: relative;
-  background-color: rgba(38, 31, 26, 0.75);
+  width: 100%;
+  background-color: rgba(38, 31, 26, 0.78);
   border-radius: 12px;
   border: 1px solid rgba(184, 154, 100, 0.18);
   overflow: hidden;
@@ -103,8 +119,7 @@
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
-  will-change: transform, opacity;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cuisines-teaser-card:focus-visible {
@@ -117,6 +132,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
+  flex-shrink: 0;
   overflow: hidden;
   background-color: #140F0D;
   border-top-left-radius: 12px;
@@ -130,24 +146,13 @@
   display: block;
   border-top-left-radius: 12px;
   border-top-right-radius: 12px;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-/* Glare overlay */
-.cuisines-teaser-card__glare {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Content area BELOW image */
 .cuisines-teaser-card__content {
-  padding: 24px;
-  flex-grow: 1;
+  padding: 22px;
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -156,14 +161,20 @@
   background: transparent;
 }
 
+.cuisines-teaser-card__body {
+  display: flex;
+  flex-direction: column;
+}
+
 .cuisines-teaser-card__subtitle {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-brass, #B89A64);
   display: block;
+  min-height: 1.4em;
   margin-bottom: 8px;
 }
 
@@ -183,11 +194,6 @@
   line-height: 1.6;
   color: rgba(246, 239, 228, 0.75);
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   text-wrap: pretty;
 }
 
@@ -203,6 +209,7 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
   padding-top: 8px;
+  margin-top: auto;
   transition: color 0.25s ease, transform 0.25s ease;
 }
 
@@ -210,19 +217,16 @@
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Hover effects */
+/* Hover effects (pure GPU transform, zero JS tilt lag) */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .cuisines-teaser-card:hover {
+    transform: translateY(-4px);
     border-color: rgba(184, 154, 100, 0.45);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
   }
 
   .cuisines-teaser-card:hover .cuisines-teaser-card__img {
-    transform: scale(1.06);
-  }
-
-  .cuisines-teaser-card:hover .cuisines-teaser-card__glare {
-    opacity: 1;
+    transform: scale(1.04);
   }
 
   .cuisines-teaser-card:hover .cuisines-teaser-card__title {
