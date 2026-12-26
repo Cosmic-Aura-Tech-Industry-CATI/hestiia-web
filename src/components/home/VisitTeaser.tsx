@@ -282,15 +282,6 @@ export default function VisitTeaser() {
                 >
                   {RESTAURANT.hours.displayText}
                 </p>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    color: 'var(--color-brass-light, #D4B88A)',
-                    fontFamily: 'var(--font-sans)',
-                  }}
-                >
-                  {RESTAURANT.priceRange}
-                </span>
               </div>
             </div>
           </div>

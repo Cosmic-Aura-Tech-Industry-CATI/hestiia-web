@@ -33,7 +33,7 @@ export default function DeliveryRadiusNotice({
       >
         <MapPin size={14} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--color-brass, #B89A64)' }} aria-hidden="true" />
         <span>
-          Online delivery is available only within a <strong>{DELIVERY_RADIUS_KM} km radius</strong> of Hestiia Restaurant (Shyam Nagar). Takeaway Pickup is available for all orders.
+          <strong>Free delivery within {DELIVERY_RADIUS_KM} km</strong> of Hestiia Restaurant (Shyam Nagar). Beyond {DELIVERY_RADIUS_KM} km, delivery charges apply according to distance.
         </span>
       </div>
     )
@@ -58,7 +58,7 @@ export default function DeliveryRadiusNotice({
     >
       <MapPin size={16} style={{ flexShrink: 0, marginTop: '2px', color: '#FBBF24' }} aria-hidden="true" />
       <span>
-        <strong style={{ color: '#FEF3C7' }}>Delivery Radius Notice:</strong> Online home delivery is available only within a <strong>{DELIVERY_RADIUS_KM} km radius</strong> of Hestiia Restaurant (Shyam Nagar, Kanpur). For locations beyond {DELIVERY_RADIUS_KM} km, please choose <strong>Takeaway Pickup</strong>.
+        <strong style={{ color: '#FEF3C7' }}>Delivery Notice:</strong> Delivery is <strong>FREE within {DELIVERY_RADIUS_KM} km</strong> of Hestiia Restaurant (Shyam Nagar, Kanpur). Beyond {DELIVERY_RADIUS_KM} km, delivery charges will apply according to distance.
       </span>
     </div>
   )

@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     template: '%s | Hestiia Restaurant Kanpur',
   },
   description:
-    'Hestiia Restaurant — Premier certified pure vegetarian dining destination in Shyam Nagar, Kanpur. Savor 193 authentic North Indian curries, tandoori breads, sizzling Indo-Chinese, comfort food, and desserts in an acoustic luxury sanctuary.',
+    'Hestiia Restaurant — Premier certified pure vegetarian dining destination in Shyam Nagar, Kanpur. Savor authentic North Indian curries, tandoori breads, sizzling Indo-Chinese, comfort food, and desserts in an acoustic luxury sanctuary.',
   keywords: [
     'vegetarian restaurant Kanpur',
     'pure veg restaurant Shyam Nagar',
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Hestiia Restaurant — Certified 100% Pure Vegetarian Dining, Kanpur',
     description:
-      'Pure vegetarian culinary sanctuary in Shyam Nagar, Kanpur. 193 authentic dishes, handcrafted North Indian curries, wok-tossed Indo-Chinese, and peaceful family hospitality.',
+      'Pure vegetarian culinary sanctuary in Shyam Nagar, Kanpur. Authentic handcrafted North Indian curries, wok-tossed Indo-Chinese, and peaceful family hospitality.',
     url: BASE_URL,
     siteName: 'Hestiia Restaurant Kanpur',
     type: 'website',
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Hestiia Restaurant — Pure Vegetarian Dining, Kanpur',
     description:
-      'Certified pure vegetarian dining in Shyam Nagar, Kanpur. 193 dishes across North Indian, Indo-Chinese, Fast Food & Desserts.',
+      'Certified pure vegetarian dining in Shyam Nagar, Kanpur across North Indian, Indo-Chinese, Fast Food & Desserts.',
     images: ['/gallery/dining-hall-perspective.webp'],
   },
   icons: {

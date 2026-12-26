@@ -103,7 +103,7 @@ export const RESTAURANT: RestaurantInfo = {
     status: 'confirmed',
     displayText: 'Daily 11:00 to 23:00',
   },
-  priceRange: '₹200–400 per person',
+  priceRange: '',
   services: [
     { name: 'Private dining room', confirmed: false },
     { name: 'Live music', confirmed: false },

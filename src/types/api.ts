@@ -61,6 +61,7 @@ export interface CreateOrderDto {
   customerPhone: string;
   customerEmail?: string;
   deliveryAddress?: string;
+  deliveryLocation?: { lat: number; lng: number };
   fulfillmentType: 'pickup' | 'delivery';
   items: OrderItem[];
   paymentMethod: 'online' | 'cod' | 'upi';
@@ -647,6 +648,9 @@ export interface BillQuoteBreakdown {
   subtotal: number;
   packagingCharge: number;
   deliveryFee: number;
+  distanceKm?: number;
+  isFreeDelivery?: boolean;
+  deliveryChargeReason?: string;
   discount: number;
   appliedCoupon?: string;
   taxableAmount: number;
