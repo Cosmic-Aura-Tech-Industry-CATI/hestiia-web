@@ -142,7 +142,7 @@ export default function Cart() {
               </h2>
 
               <p style={{ fontSize: '14px', color: 'rgba(246, 239, 228, 0.75)', lineHeight: 1.7, margin: '0 0 28px 0' }}>
-                Explore our complete 193-dish pure vegetarian menu to curate your dining selection or call us to order directly.
+                Explore our complete pure vegetarian menu to curate your dining selection or call us to order directly.
               </p>
 
               <div style={{ display: 'flex', justifyContent: 'center' }}>

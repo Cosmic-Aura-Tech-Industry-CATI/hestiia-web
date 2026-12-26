@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import SplitText from './reactbits/SplitText'
 import DrawLine from './reactbits/DrawLine'
+import PureVegIcon from './ui/PureVegIcon'
 
 interface PageHeroProps {
   eyebrow?: string
@@ -89,7 +90,9 @@ export default function PageHero({
         {/* Small Gold Label */}
         <span
           style={{
-            display: 'block',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
             fontFamily: 'var(--font-sans)',
             fontSize: '11px',
             fontWeight: 600,
@@ -99,7 +102,8 @@ export default function PageHero({
             marginBottom: '8px',
           }}
         >
-          {eyebrow}
+          {/pure\s+veg/i.test(eyebrow) && <PureVegIcon size={13} />}
+          <span>{eyebrow}</span>
         </span>
 
         {/* Big Serif Title with Italic Gold Accent Word */}

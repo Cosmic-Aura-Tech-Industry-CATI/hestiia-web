@@ -820,23 +820,25 @@ export default function Party() {
                   </div>
                 )}
 
-                <div
-                  className={`party-notice${formData.guestCount >= PARTY_RULES.fullRestaurantFromGuests ? ' party-notice--active' : ''}`}
-                  aria-live="polite"
-                >
-                  <div className="party-notice-main">
-                    <Building2 size={18} className="party-notice-icon" aria-hidden="true" />
-                    <span>
-                      Parties of {PARTY_RULES.fullRestaurantFromGuests} or more guests book the full restaurant.
-                    </span>
+                {formData.eventType !== 'kitty_party' && (
+                  <div
+                    className={`party-notice${formData.guestCount >= PARTY_RULES.fullRestaurantFromGuests ? ' party-notice--active' : ''}`}
+                    aria-live="polite"
+                  >
+                    <div className="party-notice-main">
+                      <Building2 size={18} className="party-notice-icon" aria-hidden="true" />
+                      <span>
+                        Parties of {PARTY_RULES.fullRestaurantFromGuests} or more guests book the full restaurant.
+                      </span>
+                    </div>
+                    {formData.guestCount >= PARTY_RULES.fullRestaurantFromGuests && (
+                      <span className="party-notice-pill">
+                        <Check size={12} aria-hidden="true" />
+                        Full restaurant
+                      </span>
+                    )}
                   </div>
-                  {formData.guestCount >= PARTY_RULES.fullRestaurantFromGuests && (
-                    <span className="party-notice-pill">
-                      <Check size={12} aria-hidden="true" />
-                      Full restaurant
-                    </span>
-                  )}
-                </div>
+                )}
 
                 <TimeRangeFields
                   eventType={formData.eventType}

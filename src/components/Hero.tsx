@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Phone, ChevronDown } from 'lucide-react'
 import { RESTAURANT } from '../content/restaurant'
+import PureVegIcon from './ui/PureVegIcon'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -210,7 +211,7 @@ export default function Hero({ isReady = true }: HeroProps) {
         <div className="hero__text-block">
           {/* Eyebrow */}
           <div ref={eyebrowRef} className="hero__eyebrow">
-            <span className="hero__eyebrow-dot" aria-hidden="true" />
+            <PureVegIcon size={13} />
             <span>Pure Vegetarian · Shyam Nagar, Kanpur</span>
           </div>
 

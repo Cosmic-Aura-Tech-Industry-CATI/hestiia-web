@@ -207,7 +207,7 @@ export default function About() {
                 </div>
                 <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-brass)', fontSize: '12px', fontWeight: 600 }}>
                   <UtensilsCrossed size={15} />
-                  <span>193 Handcrafted Menu Specialties</span>
+                  <span>Handcrafted Pure Veg Menu Specialties</span>
                 </div>
               </div>
             </div>
