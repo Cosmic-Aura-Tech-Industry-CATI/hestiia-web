@@ -20,7 +20,6 @@ export const CartDrawer: React.FC = () => {
     subtotal,
     taxAmount,
     deliveryCharge,
-    discountAmount,
     grandTotal,
     totalItemCount,
   } = useCart();
@@ -377,12 +376,6 @@ export const CartDrawer: React.FC = () => {
                     <span>₹{subtotal}</span>
                   </div>
 
-                  {discountAmount > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4ADE80' }}>
-                      <span>Discount</span>
-                      <span>-₹{discountAmount}</span>
-                    </div>
-                  )}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
                     <span>Taxes & GST (5%)</span>

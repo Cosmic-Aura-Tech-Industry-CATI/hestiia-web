@@ -14,18 +14,25 @@ import {
   X, 
   MessageCircle, 
   Navigation, 
-  Printer, 
   ShieldCheck, 
-  AlertCircle 
+  AlertCircle,
+  XCircle,
 } from 'lucide-react';
+import { bookingsService } from '../services/bookings.service';
 import type { BookingConfirmationDetails } from '../types/api';
 
 interface BookingPassModalProps {
   confirmation: BookingConfirmationDetails;
+  trackingToken?: string;
   onClose: () => void;
 }
 
-export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation, onClose }) => {
+export const BookingPassModal: React.FC<BookingPassModalProps> = ({
+  confirmation: initialConfirmation,
+  trackingToken,
+  onClose,
+}) => {
+  const [confirmation, setConfirmation] = useState<BookingConfirmationDetails>(initialConfirmation);
   const [copied, setCopied] = useState(false);
 
   const {
@@ -37,9 +44,43 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
     guests,
     occasion,
     specialRequests,
+    status,
+    allocatedTable,
     holdPolicy,
     restaurantDetails,
   } = confirmation;
+
+  // Map backend status to strictly 2-button customer flow:
+  // 'new' and internal 'contacted' => Pending Confirmation
+  // 'confirmed' and internal 'completed' => Table Confirmed
+  // 'declined' => Booking Declined
+  const isConfirmed = status === 'confirmed' || status === 'completed';
+  const isDeclined = status === 'rejected' || status === 'declined' || status === 'cancelled';
+  const isPending = !isConfirmed && !isDeclined;
+
+  // Live poll every 10s while awaiting Confirm / Decline OR while confirmed without an assigned table yet
+  const shouldPoll = isPending || (isConfirmed && !allocatedTable);
+  useEffect(() => {
+    if (!shouldPoll || !bookingRef) return;
+    let active = true;
+
+    const pollStatus = () => {
+      bookingsService
+        .verifyBooking(bookingRef, { token: trackingToken, phone })
+        .then((res) => {
+          if (active && res?.success && res.confirmation) {
+            setConfirmation(res.confirmation);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const intervalId = window.setInterval(pollStatus, 10000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [shouldPoll, bookingRef, trackingToken, phone]);
 
   // Prevent background scrolling while modal is open
   useEffect(() => {
@@ -193,8 +234,14 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
               marginBottom: '12px',
             }}
           >
-            <Sparkles size={14} color="#F59E0B" />
-            <span>VIP Dining Reservation Pass</span>
+            <Sparkles size={14} color={isDeclined ? '#F87171' : isConfirmed ? '#34D399' : '#F59E0B'} />
+            <span>
+              {isConfirmed
+                ? 'Confirmed Reservation Pass'
+                : isDeclined
+                ? 'Reservation Update'
+                : 'Table Booking Request'}
+            </span>
           </div>
 
           <h2
@@ -207,10 +254,26 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
               letterSpacing: '0.02em',
             }}
           >
-            Table Reserved Successfully
+            {isConfirmed
+              ? 'Table Confirmed!'
+              : isDeclined
+              ? 'Slot Unavailable / Declined'
+              : 'Booking Request Received'}
           </h2>
           <p style={{ fontSize: '13px', color: 'rgba(246, 239, 228, 0.8)', margin: '0 auto 16px', maxWidth: '420px', lineHeight: 1.5 }}>
-            Namaste <strong style={{ color: '#FCD34D' }}>{customerName}</strong>! Your table is queued for hospitality hosting. Please show this pass or reference ID on arrival.
+            {isConfirmed ? (
+              <>
+                Namaste <strong style={{ color: '#6EE7B7' }}>{customerName}</strong>! Your table has been confirmed by our host. Please show this pass on arrival.
+              </>
+            ) : isDeclined ? (
+              <>
+                Namaste <strong style={{ color: '#FCA5A5' }}>{customerName}</strong>. Unfortunately this slot could not be confirmed. Please call our desk or request another time.
+              </>
+            ) : (
+              <>
+                Namaste <strong style={{ color: '#FCD34D' }}>{customerName}</strong>! Your request is sent to our host. This screen updates automatically once confirmed or declined.
+              </>
+            )}
           </p>
 
           {/* Booking Ref Badge with Copy Action */}
@@ -319,24 +382,55 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
               </div>
             )}
 
+            {isConfirmed && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '6px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '6px' }}>
+                <span style={{ color: 'rgba(246, 239, 228, 0.6)' }}>Assigned Table</span>
+                <strong style={{ color: allocatedTable ? '#6EE7B7' : '#FDE68A' }}>
+                  {allocatedTable || 'Assigned on arrival (check with host desk)'}
+                </strong>
+              </div>
+            )}
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '6px' }}>
               <span style={{ color: 'rgba(246, 239, 228, 0.6)' }}>Reservation Status</span>
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '4px',
+                  gap: '5px',
                   padding: '3px 10px',
                   borderRadius: '12px',
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  color: '#34D399',
+                  backgroundColor: isConfirmed
+                    ? 'rgba(16, 185, 129, 0.15)'
+                    : isDeclined
+                    ? 'rgba(239, 68, 68, 0.15)'
+                    : 'rgba(245, 158, 11, 0.15)',
+                  border: isConfirmed
+                    ? '1px solid rgba(16, 185, 129, 0.4)'
+                    : isDeclined
+                    ? '1px solid rgba(239, 68, 68, 0.4)'
+                    : '1px solid rgba(245, 158, 11, 0.4)',
+                  color: isConfirmed ? '#34D399' : isDeclined ? '#F87171' : '#FCD34D',
                   fontSize: '11px',
                   fontWeight: 600,
                 }}
               >
-                <ShieldCheck size={13} color="#34D399" />
-                Reserved & Sent to Host
+                {isConfirmed ? (
+                  <>
+                    <ShieldCheck size={13} color="#34D399" />
+                    Table Confirmed
+                  </>
+                ) : isDeclined ? (
+                  <>
+                    <XCircle size={13} color="#F87171" />
+                    Booking Declined
+                  </>
+                ) : (
+                  <>
+                    <Clock size={13} color="#FCD34D" />
+                    Pending Confirmation
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -485,29 +579,12 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
             }}
           >
             <button
-              onClick={() => window.print()}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'rgba(246, 239, 228, 0.65)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                padding: '6px 0',
-              }}
-            >
-              <Printer size={15} />
-              <span>Print Pass / Ticket</span>
-            </button>
-
-            <button
               onClick={onClose}
               style={{
                 background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
                 color: '#120D0B',
                 border: 'none',
-                padding: '9px 24px',
+                padding: '10px 26px',
                 borderRadius: '6px',
                 fontWeight: 700,
                 fontSize: '12px',
@@ -515,6 +592,7 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({ confirmation
                 letterSpacing: '0.06em',
                 cursor: 'pointer',
                 boxShadow: '0 4px 14px rgba(217, 119, 6, 0.35)',
+                marginLeft: 'auto',
               }}
             >
               Done / Return

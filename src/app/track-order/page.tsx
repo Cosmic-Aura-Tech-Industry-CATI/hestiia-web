@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
-import OrderSuccessView from '../../views/OrderSuccess'
+import { Suspense } from 'react'
+import TrackHub from '../../views/TrackHub'
 
 export const metadata: Metadata = {
-  title: 'Track Your Order | Hestiia Restaurant',
-  description: 'Live food order preparation and delivery tracking at Hestiia Restaurant Kanpur.',
+  title: 'Track Orders, Bookings & Inquiries | Hestiia Restaurant',
+  description: 'Live tracking for food orders, table reservations, and party inquiries at Hestiia Restaurant Kanpur.',
   robots: {
     index: false,
     follow: false,
@@ -11,5 +12,9 @@ export const metadata: Metadata = {
 }
 
 export default function TrackOrderPage() {
-  return <OrderSuccessView />
+  return (
+    <Suspense fallback={<div style={{ minHeight: '70vh', backgroundColor: '#16110E' }} />}>
+      <TrackHub />
+    </Suspense>
+  )
 }

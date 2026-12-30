@@ -53,6 +53,8 @@ import type {
   ContactSubject,
 } from '../types/api'
 import { BookingPassModal } from '../components/BookingPassModal'
+import { saveRecentBooking } from '../utils/recentBookings'
+import { saveRecentPartyInquiry } from '../utils/recentPartyInquiries'
 
 export default function Contact() {
   const {
@@ -93,6 +95,7 @@ export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submittedBooking, setSubmittedBooking] = useState<any | null>(null)
   const [activePass, setActivePass] = useState<BookingConfirmationDetails | null>(null)
+  const [activeTrackingToken, setActiveTrackingToken] = useState<string | undefined>(undefined)
   const [isPassModalOpen, setIsPassModalOpen] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -236,7 +239,18 @@ export default function Contact() {
           },
           createdAt: res.booking.createdAt,
         }
+        const trackingToken = (res as any).trackingToken as string | undefined
+        setActiveTrackingToken(trackingToken)
         setActivePass(confirmationData)
+        saveRecentBooking({
+          bookingRef: confirmationData.bookingRef,
+          trackingToken,
+          date: confirmationData.date,
+          time: confirmationData.time,
+          guests: confirmationData.guests,
+          occasion: confirmationData.occasion,
+          createdAt: confirmationData.createdAt || new Date().toISOString(),
+        })
         setIsPassModalOpen(true)
       } else {
         setErrorMsg(res.message || 'Unable to register table booking. Please call our desk directly.')
@@ -361,6 +375,13 @@ export default function Contact() {
           endLabel: formatTime12h(partyEndTime),
         })
         setSubmittedPartyInquiry(res.inquiry)
+        saveRecentPartyInquiry({
+          id: res.inquiry.id,
+          eventType: res.inquiry.eventType,
+          preferredDate: res.inquiry.preferredDate,
+          guestCount: res.inquiry.guestCount,
+          createdAt: res.inquiry.createdAt || new Date().toISOString(),
+        })
       } else {
         setPartyErrorMsg(res.message || 'Unable to register celebration inquiry. Please call our desk directly.')
       }
@@ -1954,6 +1975,7 @@ export default function Contact() {
       {isPassModalOpen && activePass && (
         <BookingPassModal
           confirmation={activePass}
+          trackingToken={activeTrackingToken}
           onClose={() => setIsPassModalOpen(false)}
         />
       )}
