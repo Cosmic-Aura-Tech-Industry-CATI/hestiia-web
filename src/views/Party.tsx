@@ -6,6 +6,7 @@ import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { RESTAURANT } from '../content/restaurant'
 import { partyService } from '../services/party.service'
+import { saveRecentPartyInquiry } from '../utils/recentPartyInquiries'
 import { uploadService } from '../services/upload.service'
 import { useRestaurant } from '../context/RestaurantContext'
 import { ImageUploadDropzone } from '../components/ui/ImageUploadDropzone'
@@ -263,6 +264,13 @@ export default function Party() {
           endLabel: formatTime12h(endTime),
         })
         setSubmittedInquiry(res.inquiry)
+        saveRecentPartyInquiry({
+          id: res.inquiry.id,
+          eventType: res.inquiry.eventType,
+          preferredDate: res.inquiry.preferredDate,
+          guestCount: res.inquiry.guestCount,
+          createdAt: res.inquiry.createdAt || new Date().toISOString(),
+        })
       } else {
         setErrorMsg(res.message || 'Unable to register inquiry. Please contact our desk directly.')
       }

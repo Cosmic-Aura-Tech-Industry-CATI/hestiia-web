@@ -1,6 +1,7 @@
 'use client'
 
 import { MapPin } from 'lucide-react'
+import { useRestaurant } from '../../context/RestaurantContext'
 
 interface DeliveryRadiusNoticeProps {
   variant?: 'compact' | 'full'
@@ -13,6 +14,9 @@ export default function DeliveryRadiusNotice({
   variant = 'full',
   style,
 }: DeliveryRadiusNoticeProps) {
+  const { settings } = useRestaurant()
+  const radiusKm = Number(settings?.freeDeliveryRadiusKm ?? DELIVERY_RADIUS_KM)
+
   if (variant === 'compact') {
     return (
       <div
@@ -33,7 +37,7 @@ export default function DeliveryRadiusNotice({
       >
         <MapPin size={14} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--color-brass, #B89A64)' }} aria-hidden="true" />
         <span>
-          <strong>Free delivery within {DELIVERY_RADIUS_KM} km</strong> of Hestiia Restaurant (Shyam Nagar). Beyond {DELIVERY_RADIUS_KM} km, delivery charges apply according to distance.
+          <strong>Free delivery within {radiusKm} km</strong> of Hestiia Restaurant (Shyam Nagar). Beyond {radiusKm} km, delivery charges apply according to distance.
         </span>
       </div>
     )
@@ -58,7 +62,7 @@ export default function DeliveryRadiusNotice({
     >
       <MapPin size={16} style={{ flexShrink: 0, marginTop: '2px', color: '#FBBF24' }} aria-hidden="true" />
       <span>
-        <strong style={{ color: '#FEF3C7' }}>Delivery Notice:</strong> Delivery is <strong>FREE within {DELIVERY_RADIUS_KM} km</strong> of Hestiia Restaurant (Shyam Nagar, Kanpur). Beyond {DELIVERY_RADIUS_KM} km, delivery charges will apply according to distance.
+        <strong style={{ color: '#FEF3C7' }}>Delivery Notice:</strong> Delivery is <strong>FREE within {radiusKm} km</strong> of Hestiia Restaurant (Shyam Nagar, Kanpur). Beyond {radiusKm} km, delivery charges will apply according to distance.
       </span>
     </div>
   )

@@ -5,11 +5,9 @@ export const pricingService = {
   calculateBillQuote: async (payload: {
     items: Array<{ dishId?: string; name: string; price: number; quantity: number }>;
     fulfillmentType?: 'delivery' | 'pickup';
-    couponCode?: string;
     pincode?: string;
     customerLat?: number;
     customerLng?: number;
-    loyaltyPointsToRedeem?: number;
   }): Promise<BillQuoteBreakdown> => {
     return ApiClient.post<BillQuoteBreakdown>('/pricing/calculate', payload);
   },

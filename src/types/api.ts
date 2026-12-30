@@ -66,7 +66,6 @@ export interface CreateOrderDto {
   items: OrderItem[];
   paymentMethod: 'online' | 'cod' | 'upi';
   notes?: string;
-  discountCode?: string;
 }
 
 export interface OrderStatusHistoryItem {
@@ -251,7 +250,12 @@ export interface RestaurantSettings {
   currency: string;
   currencySymbol: string;
   taxRatePercent: number;
+  packagingCharge?: number;
   deliveryFee: number;
+  freeDeliveryRadiusKm?: number;
+  extraKmDeliveryCharge?: number;
+  roadDistanceMultiplier?: number;
+  serviceChargePercent?: number;
   minOrderValue: number;
   orderAcceptanceEnabled: boolean;
   tableReservationEnabled: boolean;
@@ -300,58 +304,6 @@ export interface GalleryItem {
   description: string;
   isFeatured: boolean;
   displayOrder: number;
-}
-
-export type OfferDiscountType = 'percentage' | 'fixed' | 'free_shipping';
-export type OfferFulfillmentType = 'delivery' | 'pickup';
-
-export interface Offer {
-  id: string;
-  _id?: string;
-  code: string;
-  title: string;
-  description?: string;
-  discountType: OfferDiscountType;
-  discountValue: number;
-  maxDiscountAmount?: number;
-  minOrderValue: number;
-  startDate?: string | Date;
-  endDate?: string | Date;
-  usageLimit?: number;
-  usedCount: number;
-  perUserLimit: number;
-  applicableFulfillment: OfferFulfillmentType[];
-  displayOnBanner: boolean;
-  bannerText?: string;
-  isActive: boolean;
-  createdAt?: string | Date;
-  updatedAt?: string | Date;
-}
-
-export interface OfferValidationResult {
-  valid: boolean;
-  code: string;
-  discountType: OfferDiscountType;
-  discountValue: number;
-  discountPaise: number;
-  discountAmount: number;
-  message: string;
-  offer?: Partial<Offer>;
-}
-
-export interface OffersApiResponse {
-  success: boolean;
-  count?: number;
-  offers?: Offer[];
-  banners?: Offer[];
-  message?: string;
-}
-
-export interface OfferValidationPayload {
-  code: string;
-  subtotal?: number;
-  subtotalPaise?: number;
-  fulfillmentType?: string;
 }
 
 export interface ProcessedUploadResult {
@@ -430,7 +382,6 @@ export interface ServerCart {
   deliveryCharge: number;
   discountAmount: number;
   grandTotal: number;
-  appliedCoupon?: string;
 }
 
 export interface CartApiResponse {
@@ -551,91 +502,6 @@ export interface PublicInvoiceResponse {
   restaurant?: RestaurantSettings;
 }
 
-export type LoyaltyTier = 'bronze' | 'silver' | 'gold' | 'platinum';
-
-export type LoyaltyTransactionType =
-  | 'earn'
-  | 'redeem'
-  | 'bonus'
-  | 'tier_upgrade'
-  | 'expire'
-  | 'adjustment';
-
-export interface LoyaltyTierBenefit {
-  tier: LoyaltyTier;
-  minPoints: number;
-  multiplier: number;
-  discountPercent: number;
-  perks: string[];
-}
-
-export interface LoyaltyAccount {
-  id?: string;
-  _id?: string;
-  phone: string;
-  customerName?: string;
-  email?: string;
-  tier: LoyaltyTier;
-  currentPoints: number;
-  lifetimePointsEarned: number;
-  lifetimePointsRedeemed: number;
-  referralCode: string;
-  referredBy?: string;
-  isActive: boolean;
-  createdAt?: string;
-}
-
-export interface LoyaltyTransaction {
-  id?: string;
-  _id?: string;
-  phone: string;
-  orderNumber?: string;
-  type: LoyaltyTransactionType;
-  points: number;
-  balanceAfter: number;
-  description: string;
-  createdAt?: string;
-}
-
-export interface RewardVoucher {
-  id: string;
-  title: string;
-  description: string;
-  pointsCost: number;
-  rewardType: 'discount_fixed' | 'discount_percent' | 'free_item';
-  discountValue: number;
-  minOrderValue?: number;
-  codePrefix: string;
-  isActive: boolean;
-}
-
-export interface LoyaltyProfileResponse {
-  success?: boolean;
-  account: LoyaltyAccount;
-  tierInfo: {
-    currentTier: LoyaltyTier;
-    benefits: LoyaltyTierBenefit;
-    nextTier: LoyaltyTier | null;
-    pointsNeededForNextTier: number;
-    cashValueInRupees: number;
-  };
-  transactions: LoyaltyTransaction[];
-}
-
-export interface LoyaltyRewardsCatalogResponse {
-  success?: boolean;
-  vouchers: RewardVoucher[];
-  tiers: Record<LoyaltyTier, LoyaltyTierBenefit>;
-}
-
-export interface RedeemVoucherResponse {
-  success?: boolean;
-  voucher: RewardVoucher;
-  promoCode: string;
-  remainingPoints: number;
-  message?: string;
-}
-
 export interface RedeemPointsResponse {
   success?: boolean;
   pointsRedeemed: number;
@@ -651,8 +517,9 @@ export interface BillQuoteBreakdown {
   distanceKm?: number;
   isFreeDelivery?: boolean;
   deliveryChargeReason?: string;
+  freeDeliveryRadiusKm?: number;
+  extraKmDeliveryCharge?: number;
   discount: number;
-  appliedCoupon?: string;
   taxableAmount: number;
   cgst: number;
   sgst: number;

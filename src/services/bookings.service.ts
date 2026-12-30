@@ -13,7 +13,26 @@ export const bookingsService = {
     return ApiClient.post<CreateBookingResponse>('/bookings', payload);
   },
 
-  verifyBooking: async (ref: string): Promise<{ success: boolean; confirmation: BookingConfirmationDetails }> => {
-    return ApiClient.get<{ success: boolean; confirmation: BookingConfirmationDetails }>(`/bookings/verify/${encodeURIComponent(ref)}`);
+  verifyBooking: async (
+    ref: string,
+    opts?: { token?: string; phone?: string }
+  ): Promise<{ success: boolean; confirmation: BookingConfirmationDetails }> => {
+    const cleanRef = String(ref || '').trim().replace(/^#/, '').trim();
+    const query = new URLSearchParams();
+    if (opts?.token) query.set('token', opts.token);
+    if (opts?.phone) query.set('phone', opts.phone);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return ApiClient.get<{ success: boolean; confirmation: BookingConfirmationDetails }>(
+      `/bookings/verify/${encodeURIComponent(cleanRef)}${qs}`
+    );
+  },
+
+  getMyBookingsByPhone: async (
+    phone: string
+  ): Promise<{ success: boolean; count: number; bookings: BookingConfirmationDetails[] }> => {
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    return ApiClient.get<{ success: boolean; count: number; bookings: BookingConfirmationDetails[] }>(
+      `/bookings/my-bookings?phone=${encodeURIComponent(cleanPhone)}`
+    );
   },
 };

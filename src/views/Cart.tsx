@@ -1,16 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, Tag, ShieldCheck, Sparkles, Check, Loader2 } from 'lucide-react'
+import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, ShieldCheck } from 'lucide-react'
 import PageHero from '../components/PageHero'
 import PageClosingCta from '../components/PageClosingCta'
 import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
-import { offersService } from '../services/offers.service'
 import DeliveryRadiusNotice from '../components/ui/DeliveryRadiusNotice'
-import type { Offer } from '../types/api'
 
 export default function Cart() {
   const {
@@ -24,69 +22,12 @@ export default function Cart() {
     subtotal,
     taxAmount,
     deliveryCharge,
-    discountAmount,
-    promoCode,
-    applyPromoCode,
-    removePromoCode,
     grandTotal,
     totalItemCount,
   } = useCart()
 
   const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant()
   const router = useRouter()
-
-  const [couponInput, setCouponInput] = useState('')
-  const [couponMsg, setCouponMsg] = useState<{ text: string; error?: boolean } | null>(null)
-  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
-  const [availableOffers, setAvailableOffers] = useState<Offer[]>([])
-
-  useEffect(() => {
-    let isMounted = true
-    offersService
-      .getPublicOffers()
-      .then((offers) => {
-        if (isMounted && Array.isArray(offers)) {
-          setAvailableOffers(offers)
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      isMounted = false
-    }
-  }, [])
-
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!couponInput.trim() || isApplyingCoupon) return
-    setIsApplyingCoupon(true)
-    setCouponMsg(null)
-
-    const res = await applyPromoCode(couponInput)
-    if (res.success) {
-      setCouponMsg({ text: res.message })
-      setCouponInput('')
-    } else {
-      setCouponMsg({ text: res.message, error: true })
-    }
-    setIsApplyingCoupon(false)
-  }
-
-  const handleSelectCoupon = async (code: string) => {
-    if (isApplyingCoupon) return
-    setCouponInput(code)
-    setIsApplyingCoupon(true)
-    setCouponMsg(null)
-
-    const res = await applyPromoCode(code)
-    if (res.success) {
-      setCouponMsg({ text: res.message })
-      setCouponInput('')
-    } else {
-      setCouponMsg({ text: res.message, error: true })
-    }
-    setIsApplyingCoupon(false)
-  }
 
   return (
     <>
@@ -310,7 +251,7 @@ export default function Cart() {
                 </Link>
               </div>
 
-              {/* Right Column: Bill Details & Promo Card */}
+              {/* Right Column: Bill Details Card */}
               <div
                 style={{
                   backgroundColor: 'rgba(38, 31, 26, 0.85)',
@@ -323,148 +264,6 @@ export default function Cart() {
                 <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', color: 'var(--color-text-inverse)', margin: '0 0 20px', fontWeight: 400 }}>
                   Order Summary
                 </h3>
-
-                {/* Promo Code Input */}
-                <form onSubmit={handleApplyCoupon} style={{ marginBottom: '20px' }}>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <div style={{ position: 'relative', flexGrow: 1 }}>
-                      <input
-                        type="text"
-                        placeholder="Enter Promo Code (e.g. WELCOME10)"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        disabled={isApplyingCoupon}
-                        style={{
-                          width: '100%',
-                          padding: '10px 14px 10px 36px',
-                          borderRadius: '8px',
-                          border: '1px solid rgba(200, 169, 126, 0.3)',
-                          backgroundColor: '#0E1612',
-                          color: '#F6EFE4',
-                          fontSize: '13px',
-                          outline: 'none',
-                        }}
-                      />
-                      <Tag size={15} color="var(--color-brass)" style={{ position: 'absolute', left: '12px', top: '13px' }} />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isApplyingCoupon || !couponInput.trim()}
-                      style={{
-                        padding: '0 18px',
-                        borderRadius: '8px',
-                        backgroundColor: 'rgba(184, 154, 100, 0.2)',
-                        border: '1px solid rgba(184, 154, 100, 0.4)',
-                        color: 'var(--color-brass)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        cursor: isApplyingCoupon || !couponInput.trim() ? 'not-allowed' : 'pointer',
-                        opacity: isApplyingCoupon || !couponInput.trim() ? 0.6 : 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      {isApplyingCoupon && <Loader2 size={13} className="animate-spin" />}
-                      <span>{isApplyingCoupon ? 'Checking...' : 'Apply'}</span>
-                    </button>
-                  </div>
-
-                  {couponMsg && (
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        marginTop: '8px',
-                        padding: '6px 10px',
-                        borderRadius: '6px',
-                        backgroundColor: couponMsg.error ? 'rgba(239, 68, 68, 0.1)' : 'rgba(74, 222, 128, 0.1)',
-                        border: `1px solid ${couponMsg.error ? 'rgba(239, 68, 68, 0.25)' : 'rgba(74, 222, 128, 0.25)'}`,
-                        color: couponMsg.error ? '#F87171' : '#4ADE80',
-                      }}
-                    >
-                      {couponMsg.text}
-                    </div>
-                  )}
-
-                  {promoCode && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        marginTop: '10px',
-                        padding: '8px 12px',
-                        borderRadius: '6px',
-                        backgroundColor: 'rgba(74, 222, 128, 0.12)',
-                        border: '1px solid rgba(74, 222, 128, 0.3)',
-                        fontSize: '12px',
-                        color: '#4ADE80',
-                      }}
-                    >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Check size={14} />
-                        <span>Code <strong>{promoCode}</strong> applied (Savings: ₹{discountAmount})</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={removePromoCode}
-                        style={{ background: 'none', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Available Coupons Discovery Tray */}
-                  {!promoCode && availableOffers.length > 0 && (
-                    <div style={{ marginTop: '14px' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-brass)', marginBottom: '8px', fontWeight: 600 }}>
-                        <Sparkles size={12} />
-                        Available Dining Offers:
-                      </span>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {availableOffers.slice(0, 3).map((offer) => (
-                          <div
-                            key={offer.id}
-                            onClick={() => handleSelectCoupon(offer.code)}
-                            style={{
-                              padding: '8px 10px',
-                              borderRadius: '6px',
-                              backgroundColor: 'rgba(246, 239, 228, 0.04)',
-                              border: '1px dashed rgba(184, 154, 100, 0.3)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s ease',
-                            }}
-                          >
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--color-brass-light)', fontSize: '12px' }}>
-                                  {offer.code}
-                                </span>
-                                {offer.minOrderValue > 0 && (
-                                  <span style={{ fontSize: '10px', color: 'rgba(246, 239, 228, 0.5)' }}>
-                                    (Min ₹{offer.minOrderValue})
-                                  </span>
-                                )}
-                              </div>
-                              <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'rgba(246, 239, 228, 0.7)' }}>
-                                {offer.description || offer.title}
-                              </p>
-                            </div>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-brass)', textTransform: 'uppercase' }}>
-                              Apply
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </form>
 
                 {/* Cart Error Banner (e.g. Sold Out Dish) */}
                 {cartError && (
@@ -532,13 +331,6 @@ export default function Cart() {
                     <span>Items Subtotal</span>
                     <span>₹{subtotal}</span>
                   </div>
-
-                  {discountAmount > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4ADE80' }}>
-                      <span>Promo Discount</span>
-                      <span>-₹{discountAmount}</span>
-                    </div>
-                  )}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.8)' }}>
                     <span>GST & Restaurant Tax (5%)</span>
