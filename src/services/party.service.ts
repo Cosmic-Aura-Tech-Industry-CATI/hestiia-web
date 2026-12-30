@@ -34,4 +34,20 @@ export const partyService = {
     const cleaned = cleanPartyInquiryPayload(dto);
     return ApiClient.post<PartyInquiryApiResponse>('/party', cleaned);
   },
+
+  getMyInquiriesByPhone: async (
+    phone: string
+  ): Promise<{ success: boolean; count: number; inquiries: any[] }> => {
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    return ApiClient.get<{ success: boolean; count: number; inquiries: any[] }>(
+      `/party/my-inquiries?phone=${encodeURIComponent(cleanPhone)}`
+    );
+  },
+
+  trackInquiry: async (id: string): Promise<{ success: boolean; inquiry: any }> => {
+    const cleanId = String(id || '').trim().replace(/^#/, '').trim();
+    return ApiClient.get<{ success: boolean; inquiry: any }>(
+      `/party/track/${encodeURIComponent(cleanId)}`
+    );
+  },
 };

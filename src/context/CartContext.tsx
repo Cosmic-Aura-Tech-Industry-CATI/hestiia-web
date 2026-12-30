@@ -1,8 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import type { ApiFoodItem, Offer, CartFulfillmentType, ServerCart } from '../types/api';
-import { offersService } from '../services/offers.service';
+import type { ApiFoodItem, CartFulfillmentType, ServerCart } from '../types/api';
 import { cartService } from '../services/cart.service';
 
 export interface CartItem {
@@ -52,14 +51,6 @@ export interface CartContextType {
   subtotal: number;
   taxAmount: number;
   deliveryCharge: number;
-  discountAmount: number;
-  promoCode: string;
-  appliedOffer?: Offer | null;
-  applyPromoCode: (
-    code: string,
-    customFulfillmentType?: CartFulfillmentType
-  ) => Promise<{ success: boolean; message: string; discountAmount?: number }>;
-  removePromoCode: () => void;
   grandTotal: number;
   totalItemCount: number;
   getItemQuantity: (dishId: string) => number;
@@ -79,9 +70,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const hasHydratedRef = useRef(false);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [promoCode, setPromoCode] = useState('');
-  const [appliedOffer, setAppliedOffer] = useState<Offer | null>(null);
-  const [discountAmount, setDiscountAmount] = useState(0);
   const syncQueueRef = useRef<Promise<any>>(Promise.resolve());
 
   const enqueueCartSync = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
@@ -125,12 +113,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (serverCart.fulfillmentType) {
       setFulfillmentTypeState(serverCart.fulfillmentType);
     }
-    if (serverCart.appliedCoupon) {
-      setPromoCode(serverCart.appliedCoupon);
-    }
-    if (typeof serverCart.discountAmount === 'number' && serverCart.discountAmount > 0) {
-      setDiscountAmount(serverCart.discountAmount);
-    }
   }, []);
 
   // 1. Instant Local Hydration + Background Server Cart Sync
@@ -148,7 +130,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
           localItems = parsed.items;
           setItems(parsed.items);
-          if (parsed.promoCode) setPromoCode(parsed.promoCode);
           if (parsed.fulfillmentType) {
             const normalizedFulfillment: CartFulfillmentType =
               parsed.fulfillmentType === 'pickup' ? 'pickup' : 'delivery';
@@ -204,14 +185,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         CART_STORAGE_KEY,
         JSON.stringify({
           items,
-          promoCode,
           fulfillmentType,
         })
       );
     } catch {
       // Storage unavailable or quota exceeded
     }
-  }, [items, promoCode, fulfillmentType]);
+  }, [items, fulfillmentType]);
 
   // 3. Optimistic Add to Cart + Live Server Validation
   const addToCart = useCallback(
@@ -348,9 +328,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 6. Clear Cart
   const clearCart = useCallback(() => {
     setItems([]);
-    setPromoCode('');
-    setAppliedOffer(null);
-    setDiscountAmount(0);
     setCartError(null);
     try {
       localStorage.removeItem(CART_STORAGE_KEY);
@@ -385,46 +362,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   }, [items]);
 
-  // Re-calculate dynamic discount when subtotal or applied offer changes
-  useEffect(() => {
-    if (!promoCode || !appliedOffer) {
-      if (!promoCode) setDiscountAmount(0);
-      return;
-    }
-
-    if (subtotal === 0) {
-      setDiscountAmount(0);
-      return;
-    }
-
-    if (appliedOffer.minOrderValue && subtotal < appliedOffer.minOrderValue) {
-      setPromoCode('');
-      setAppliedOffer(null);
-      setDiscountAmount(0);
-      return;
-    }
-
-    if (appliedOffer.discountType === 'percentage') {
-      let disc = Math.round((subtotal * appliedOffer.discountValue) / 100);
-      if (appliedOffer.maxDiscountAmount) {
-        disc = Math.min(disc, appliedOffer.maxDiscountAmount);
-      }
-      setDiscountAmount(disc);
-    } else if (appliedOffer.discountType === 'fixed') {
-      setDiscountAmount(Math.min(subtotal, appliedOffer.discountValue));
-    } else if (appliedOffer.discountType === 'free_shipping') {
-      setDiscountAmount(appliedOffer.discountValue || 40);
-    }
-  }, [subtotal, appliedOffer, promoCode]);
-
-  const isFreeDeliveryCoupon = appliedOffer?.discountType === 'free_shipping';
-
   const taxableSubtotal = useMemo(() => {
     return items.reduce((acc, item) => (item.isMrp ? acc : acc + item.price * item.quantity), 0);
   }, [items]);
 
-  const taxableAmount = Math.max(0, subtotal - (isFreeDeliveryCoupon ? 0 : discountAmount));
-  const taxableForGst = Math.max(0, taxableSubtotal - (isFreeDeliveryCoupon ? 0 : discountAmount));
+  const taxableAmount = subtotal;
+  const taxableForGst = taxableSubtotal;
 
   const taxAmount = useMemo(() => {
     return Math.round((taxableForGst * TAX_PERCENT) / 100);
@@ -434,9 +377,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deliveryCharge = useMemo(() => {
     if (subtotal === 0) return 0;
     if (fulfillmentType !== 'delivery') return 0;
-    if (isFreeDeliveryCoupon) return 0;
     return subtotal >= 499 ? 0 : 40;
-  }, [subtotal, fulfillmentType, isFreeDeliveryCoupon]);
+  }, [subtotal, fulfillmentType]);
 
   const grandTotal = useMemo(() => {
     if (subtotal === 0) return 0;
@@ -446,90 +388,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const totalItemCount = useMemo(() => {
     return items.reduce((acc, item) => acc + item.quantity, 0);
   }, [items]);
-
-  // 8. Apply Promo Code (Server Cart Endpoint + Offers Fallback)
-  const applyPromoCode = useCallback(
-    async (code: string, customFulfillmentType?: CartFulfillmentType) => {
-      const clean = code.trim().toUpperCase();
-      if (!clean) {
-        return { success: false, message: 'Please enter a coupon code.' };
-      }
-
-      if (subtotal === 0) {
-        return { success: false, message: 'Your cart is empty. Please add items before applying a coupon.' };
-      }
-
-      const activeFulfillment = customFulfillmentType || fulfillmentType;
-
-      // Try backend /api/cart/coupon first
-      try {
-        const cartRes = await cartService.applyCoupon(clean);
-        if (cartRes.success && cartRes.cart) {
-          syncFromServerCart(cartRes.cart);
-          return {
-            success: true,
-            message: cartRes.message || `Coupon '${clean}' applied successfully!`,
-            discountAmount: cartRes.discountAmount,
-          };
-        }
-      } catch {
-        // Proceed to offersService fallback
-      }
-
-      // Fallback validation via offersService
-      try {
-        const result = await offersService.validateCoupon({
-          code: clean,
-          subtotal,
-          fulfillmentType: activeFulfillment,
-        });
-
-        if (result.valid) {
-          setPromoCode(result.code);
-          setDiscountAmount(result.discountAmount);
-          if (result.offer) {
-            setAppliedOffer(result.offer as Offer);
-          } else {
-            setAppliedOffer({
-              id: `off_${result.code.toLowerCase()}`,
-              code: result.code,
-              title: result.code,
-              discountType: result.discountType,
-              discountValue: result.discountValue,
-              minOrderValue: 0,
-              applicableFulfillment: ['delivery', 'pickup'],
-              displayOnBanner: false,
-              isActive: true,
-              usedCount: 0,
-              perUserLimit: 1,
-            });
-          }
-          return {
-            success: true,
-            message: result.message || `Coupon '${result.code}' applied successfully!`,
-            discountAmount: result.discountAmount,
-          };
-        } else {
-          return {
-            success: false,
-            message: result.message || `Coupon '${clean}' is invalid or expired.`,
-          };
-        }
-      } catch (err: any) {
-        return {
-          success: false,
-          message: err?.message || `Coupon '${clean}' could not be applied.`,
-        };
-      }
-    },
-    [subtotal, fulfillmentType, syncFromServerCart]
-  );
-
-  const removePromoCode = useCallback(() => {
-    setPromoCode('');
-    setAppliedOffer(null);
-    setDiscountAmount(0);
-  }, []);
 
   return (
     <CartContext.Provider
@@ -551,11 +409,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subtotal,
         taxAmount,
         deliveryCharge,
-        discountAmount,
-        promoCode,
-        appliedOffer,
-        applyPromoCode,
-        removePromoCode,
         grandTotal,
         totalItemCount,
         getItemQuantity,

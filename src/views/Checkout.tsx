@@ -21,11 +21,11 @@ import PageClosingCta from '../components/PageClosingCta'
 import { useCart } from '../context/CartContext'
 import { useRestaurant } from '../context/RestaurantContext'
 import { ordersService } from '../services/orders.service'
-import { loyaltyService } from '../services/loyalty.service'
 import { pricingService } from '../services/pricing.service'
+import { deliveryService } from '../services/delivery.service'
 import DeliveryRadiusNotice from '../components/ui/DeliveryRadiusNotice'
 import { saveRecentOrder } from '../utils/recentOrders'
-import type { CreateOrderDto, LoyaltyProfileResponse, BillQuoteBreakdown } from '../types/api'
+import type { CreateOrderDto, BillQuoteBreakdown } from '../types/api'
 
 export default function Checkout() {
   const {
@@ -36,15 +36,16 @@ export default function Checkout() {
     subtotal,
     taxAmount,
     deliveryCharge,
-    discountAmount,
     grandTotal,
-    promoCode,
     clearCart,
   } = useCart()
   const [isOrderSubmitted, setIsOrderSubmitted] = useState(false)
-  const [loyaltyProfile, setLoyaltyProfile] = useState<LoyaltyProfileResponse | null>(null)
   const [pricingQuote, setPricingQuote] = useState<BillQuoteBreakdown | null>(null)
-  const { isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant()
+  const { settings, isStoreOpen, isClosedToday, closureBannerMessage } = useRestaurant()
+  const freeRadiusKm = Number(pricingQuote?.freeDeliveryRadiusKm ?? settings?.freeDeliveryRadiusKm ?? 2)
+  const extraKmCharge = Number(pricingQuote?.extraKmDeliveryCharge ?? settings?.extraKmDeliveryCharge ?? 10)
+  const taxRatePercent = Number(settings?.taxRatePercent ?? 5)
+  const halfTaxPercent = Number((taxRatePercent / 2).toFixed(2))
   const router = useRouter()
 
   const [formData, setFormData] = useState({
@@ -57,21 +58,6 @@ export default function Checkout() {
     notes: '',
   })
 
-  useEffect(() => {
-    const digits = formData.phone.replace(/\D/g, '')
-    if (digits.length < 10) {
-      setLoyaltyProfile(null)
-      return
-    }
-    const timer = setTimeout(() => {
-      loyaltyService
-        .getProfile(formData.phone)
-        .then((res) => setLoyaltyProfile(res))
-        .catch(() => setLoyaltyProfile(null))
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [formData.phone])
-
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [pendingOrderPayload, setPendingOrderPayload] = useState<CreateOrderDto | null>(null)
@@ -82,7 +68,10 @@ export default function Checkout() {
   const [upiSubmitError, setUpiSubmitError] = useState<string | null>(null)
   const [pincode, setPincode] = useState('')
   const [customerLocation, setCustomerLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [locationSource, setLocationSource] = useState<'gps' | 'auto_address' | 'auto_pincode' | null>(null)
   const [isLocating, setIsLocating] = useState(false)
+  const [isAutoCalculating, setIsAutoCalculating] = useState(false)
+  const [autoGeoNotFound, setAutoGeoNotFound] = useState(false)
   const [locationError, setLocationError] = useState<string | null>(null)
 
   const handleUseCurrentLocation = () => {
@@ -92,21 +81,81 @@ export default function Checkout() {
     }
     setIsLocating(true)
     setLocationError(null)
+    setAutoGeoNotFound(false)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCustomerLocation({
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         })
+        setLocationSource('gps')
         setIsLocating(false)
       },
       () => {
-        setLocationError('Location permission denied. Enable location to check FREE 2 km delivery.')
+        setLocationError(`Location permission denied. Enable location to check FREE ${freeRadiusKm} km delivery.`)
         setIsLocating(false)
       },
       { enableHighAccuracy: true, timeout: 10000 }
     )
   }
+
+  // Automatic distance & delivery charge calculation when customer types address or 6-digit pincode
+  useEffect(() => {
+    if (fulfillmentType !== 'delivery') {
+      setIsAutoCalculating(false)
+      setAutoGeoNotFound(false)
+      return
+    }
+    if (locationSource === 'gps') return
+
+    const trimmedAddress = formData.address.trim()
+    const cleanPin = pincode.replace(/\D/g, '')
+    const hasAddress = trimmedAddress.length >= 10
+    const hasPin = cleanPin.length === 6
+
+    if (!hasAddress && !hasPin) {
+      setAutoGeoNotFound(false)
+      setIsAutoCalculating(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setIsAutoCalculating(true)
+    setAutoGeoNotFound(false)
+    setLocationError(null)
+
+    const timer = setTimeout(() => {
+      deliveryService
+        .geocodeLocation(hasAddress ? trimmedAddress : undefined, hasPin ? cleanPin : undefined, controller.signal)
+        .then((res) => {
+          if (controller.signal.aborted) return
+          if (res?.found && typeof res.lat === 'number' && typeof res.lng === 'number') {
+            setCustomerLocation({ lat: res.lat, lng: res.lng })
+            setLocationSource(hasAddress ? 'auto_address' : 'auto_pincode')
+            setAutoGeoNotFound(false)
+          } else {
+            setCustomerLocation(null)
+            setLocationSource(null)
+            setAutoGeoNotFound(true)
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setAutoGeoNotFound(true)
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setIsAutoCalculating(false)
+          }
+        })
+    }, 700)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [formData.address, pincode, fulfillmentType, locationSource])
 
   useEffect(() => {
     if (!items || items.length === 0) {
@@ -123,7 +172,6 @@ export default function Checkout() {
             quantity: i.quantity,
           })),
           fulfillmentType,
-          couponCode: promoCode || undefined,
           pincode: pincode.trim() || undefined,
           customerLat: customerLocation?.lat,
           customerLng: customerLocation?.lng,
@@ -132,7 +180,7 @@ export default function Checkout() {
         .catch(() => {})
     }, 250)
     return () => clearTimeout(timer)
-  }, [items, fulfillmentType, promoCode, pincode, customerLocation])
+  }, [items, fulfillmentType, pincode, customerLocation])
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -186,7 +234,6 @@ export default function Checkout() {
       })),
       paymentMethod: formData.paymentMethod,
       notes: formData.notes.trim() || undefined,
-      discountCode: promoCode || undefined,
     }
 
     // For UPI: open QR payment modal FIRST — do NOT place order until user confirms payment
@@ -410,39 +457,6 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* Loyalty Club Balance Banner */}
-              {loyaltyProfile && (
-                <div
-                  style={{
-                    marginBottom: '16px',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(184, 154, 100, 0.08)',
-                    border: '1px solid rgba(184, 154, 100, 0.28)',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    fontSize: '12px',
-                  }}
-                >
-                  <span style={{ color: '#F6EFE4' }}>
-                    <strong style={{ color: 'var(--color-brass)', textTransform: 'capitalize' }}>
-                      {loyaltyProfile.account.tier} Club
-                    </strong>{' '}
-                    · {loyaltyProfile.account.currentPoints} pts available (worth ₹{loyaltyProfile.tierInfo.cashValueInRupees})
-                  </span>
-                  <Link
-                    href="/loyalty"
-                    target="_blank"
-                    style={{ color: 'var(--color-brass)', fontWeight: 600, textDecoration: 'underline' }}
-                  >
-                    Redeem Vouchers →
-                  </Link>
-                </div>
-              )}
-
               {/* Email (Optional) */}
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', fontSize: '12px', color: 'rgba(246, 239, 228, 0.7)', marginBottom: '6px' }}>
@@ -473,7 +487,7 @@ export default function Checkout() {
                 <div style={{ marginBottom: '16px' }}>
                   <DeliveryRadiusNotice variant="full" style={{ marginBottom: '12px' }} />
 
-                  {/* Free GPS Distance Check (Option A: ₹0 API Cost) */}
+                  {/* Optional 1-Tap GPS Shortcut + Live Auto-Distance Status */}
                   <div style={{ marginBottom: '12px' }}>
                     <button
                       type="button"
@@ -499,13 +513,31 @@ export default function Checkout() {
                       <span>
                         {isLocating
                           ? 'Checking distance from Hestiia...'
+                          : locationSource === 'gps'
+                          ? 'GPS Verified — Update Current Location'
                           : customerLocation
-                          ? 'Location Verified — Re-check Distance'
-                          : 'Use My Current Location (Check Free 2 km Delivery)'}
+                          ? 'Distance Auto-Detected — Use GPS Instead'
+                          : `Use My Current Location (or type address / pincode below)`}
                       </span>
                     </button>
 
-                    {customerLocation && typeof pricingQuote?.distanceKm === 'number' && (
+                    {isAutoCalculating && (
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          padding: '8px 12px',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                          backgroundColor: 'rgba(184, 154, 100, 0.1)',
+                          border: '1px solid rgba(184, 154, 100, 0.3)',
+                          color: 'var(--color-brass-light)',
+                        }}
+                      >
+                        Calculating distance &amp; delivery charge automatically...
+                      </div>
+                    )}
+
+                    {!isAutoCalculating && customerLocation && typeof pricingQuote?.distanceKm === 'number' && (
                       <div
                         style={{
                           marginTop: '8px',
@@ -522,8 +554,14 @@ export default function Checkout() {
                         }}
                       >
                         {pricingQuote.isFreeDelivery
-                          ? `✓ You are ~${pricingQuote.distanceKm} km away — FREE Delivery applied!`
-                          : `~${pricingQuote.distanceKm} km away — Delivery Charge: ₹${pricingQuote.deliveryFee} (₹10/km beyond 2 km)`}
+                          ? `✓ ~${pricingQuote.distanceKm} km away — FREE Delivery applied!`
+                          : `~${pricingQuote.distanceKm} km away — Delivery Charge: ₹${pricingQuote.deliveryFee} (₹${extraKmCharge}/km beyond ${freeRadiusKm} km)`}
+                      </div>
+                    )}
+
+                    {!isAutoCalculating && autoGeoNotFound && !customerLocation && (
+                      <div style={{ marginTop: '6px', fontSize: '11.5px', color: 'rgba(246, 239, 228, 0.65)' }}>
+                        Couldn&apos;t detect exact distance from address — using default delivery fee.
                       </div>
                     )}
 
@@ -544,7 +582,10 @@ export default function Checkout() {
                       autoComplete="street-address"
                       placeholder="House/Flat No., Building, Street Name, Shyam Nagar / Kanpur locality"
                       value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, address: e.target.value })
+                        if (locationSource === 'gps') setLocationSource(null)
+                      }}
                       style={{
                         width: '100%',
                         padding: '11px 14px 11px 36px',
@@ -587,7 +628,10 @@ export default function Checkout() {
                     maxLength={6}
                     placeholder="Delivery Pincode (e.g. 208013)"
                     value={pincode}
-                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => {
+                      setPincode(e.target.value.replace(/\D/g, ''))
+                      if (locationSource === 'gps') setLocationSource(null)
+                    }}
                     style={{
                       width: '100%',
                       padding: '10px 14px',
@@ -752,22 +796,15 @@ export default function Checkout() {
                   <span>₹{subtotal}</span>
                 </div>
 
-                {discountAmount > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4ADE80' }}>
-                    <span>Discount ({promoCode})</span>
-                    <span>-₹{discountAmount}</span>
-                  </div>
-                )}
-
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(246, 239, 228, 0.7)' }}>
-                  <span>GST (5%)</span>
+                  <span>GST ({taxRatePercent}%)</span>
                   <span>₹{taxAmount}</span>
                 </div>
 
                 {pricingQuote && (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'rgba(246, 239, 228, 0.55)' }}>
-                      <span>• CGST (2.5%) + SGST (2.5%)</span>
+                      <span>• CGST ({halfTaxPercent}%) + SGST ({halfTaxPercent}%)</span>
                       <span>₹{pricingQuote.cgst} + ₹{pricingQuote.sgst}</span>
                     </div>
                     {pricingQuote.packagingCharge > 0 && (

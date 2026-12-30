@@ -35,4 +35,30 @@ export const deliveryService = {
     }
     return res;
   },
+
+  geocodeLocation: async (
+    address?: string,
+    pincode?: string,
+    signal?: AbortSignal
+  ): Promise<{
+    success?: boolean;
+    found: boolean;
+    lat?: number;
+    lng?: number;
+    displayName?: string;
+    distanceKm?: number;
+    deliveryFee: number;
+    isFreeDelivery: boolean;
+    freeDeliveryRadiusKm?: number;
+    extraKmDeliveryCharge?: number;
+    reason?: string;
+  }> => {
+    const query = new URLSearchParams();
+    if (address?.trim()) query.set('address', address.trim());
+    if (pincode?.trim()) query.set('pincode', pincode.trim());
+    return ApiClient.request(`/delivery/geocode?${query.toString()}`, {
+      method: 'GET',
+      signal,
+    });
+  },
 };

@@ -79,7 +79,6 @@ export function cleanCartResponse(raw: any): ServerCart | null {
     deliveryCharge,
     discountAmount,
     grandTotal,
-    appliedCoupon: typeof cartObj.appliedCoupon === 'string' ? cartObj.appliedCoupon.trim() : '',
   };
 }
 
@@ -197,30 +196,6 @@ export const cartService = {
       return {
         success: false,
         message: err?.message || 'Failed to update service type.',
-      };
-    }
-  },
-
-  /**
-   * 7. Apply Promotional Coupon on Server Cart
-   * POST /api/cart/coupon
-   */
-  applyCoupon: async (
-    couponCode: string
-  ): Promise<{ success: boolean; cart?: ServerCart | null; discountAmount?: number; message?: string }> => {
-    try {
-      const res = await ApiClient.post<any>('/cart/coupon', { couponCode: couponCode.trim().toUpperCase() });
-      const cleanedCart = cleanCartResponse(res?.cart || res?.data?.cart || res);
-      return {
-        success: true,
-        cart: cleanedCart,
-        discountAmount: Number(res?.discountAmount ?? res?.data?.discountAmount ?? cleanedCart?.discountAmount ?? 0),
-        message: res?.message || 'Promotional offer applied.',
-      };
-    } catch (err: any) {
-      return {
-        success: false,
-        message: err?.message || 'Invalid or expired coupon code.',
       };
     }
   },
